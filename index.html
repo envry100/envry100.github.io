@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>슬기로운논술 · 독서·숙제 체크</title>
 <meta name="description" content="이번 주 읽을 책과 숙제, 친구들은 몇 번 읽었을까? 눌러서 체크해요!">
 <meta property="og:type" content="website">
@@ -15,41 +15,12 @@
 <meta property="og:url" content="https://envry100.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16213E">
-<link rel="icon" type="image/png" href="card2.png">
-<link rel="apple-touch-icon" href="card2.png">
-<style>
-  html,body{margin:0;height:100%;background:#F6F2EA;overflow:hidden}
-  #app{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .25s;background:#F6F2EA}
-  #app.on{opacity:1}
-  #wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#5B6273;text-align:center;padding:24px}
-  #wait img{width:min(80vw,420px);height:auto;border-radius:16px}
-  #wait p{margin:0;font-size:16px}
-  #wait a{display:none;background:#16213E;color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:14px 28px;border-radius:14px}
-</style>
+<style>html,body{margin:0;background:#F6F2EA}</style>
 </head>
 <body>
-  <div id="wait">
-    <img src="card2.png" alt="슬기로운논술 독서·숙제 체크">
-    <p id="msg">내 체크 화면을 불러오고 있어요…</p>
-    <a id="go" href="#">바로 열기</a>
-  </div>
-  <iframe id="app" title="슬기로운논술 독서·숙제 체크" allow="clipboard-write"></iframe>
 <script>
-  var APP = 'https://script.google.com/macros/s/AKfycbw9O355DBnl0cxl3zYTdXh15SAIO623-oQLaXU4c7fcOhR7gnfooyxX9D7fLyInBOgM/exec';
-  var m = location.search.match(/[?&]s=([a-z0-9]+)/i);
-  var to = APP + (m ? '?s=' + m[1] : '');
-  var frame = document.getElementById('app');
-  var go = document.getElementById('go');
-  go.href = to;
-  frame.addEventListener('load', function(){ frame.classList.add('on'); });
-  frame.src = to;
-  setTimeout(function(){
-    if (!frame.classList.contains('on')){
-      document.getElementById('msg').textContent = '화면이 안 열리면 아래 버튼을 눌러 주세요.';
-      go.style.display = 'inline-block';
-    }
-  }, 12000);
+  location.replace('app.html' + location.search);
 </script>
+<noscript><a href="app.html">열기</a></noscript>
 </body>
 </html>
