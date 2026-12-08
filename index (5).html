@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬기로운논술 · 독서·숙제 체크</title>
+<meta name="description" content="이번 주 읽을 책과 숙제, 친구들은 몇 번 읽었을까? 눌러서 체크해요!">
+
+<!-- 카카오톡·문자 미리보기(썸네일) 정보 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="슬기로운논술">
+<meta property="og:title" content="슬기로운논술 · 독서·숙제 체크">
+<meta property="og:description" content="이번 주 읽을 책과 숙제, 친구들은 몇 번 읽었을까? 눌러서 체크해요!">
+<meta property="og:image" content="https://envry100.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://envry100.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="og.png">
+
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F8F6F1;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#5E5B52;text-align:center}
+  img{width:min(88vw,480px);height:auto;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  p{font-size:16px;margin:18px 0 10px}
+  a{display:inline-block;background:#45553B;color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:14px 28px;border-radius:14px}
+</style>
+</head>
+<body>
+  <div>
+    <img src="og.png" alt="슬기로운논술 독서·숙제 체크">
+    <p>내 체크 화면으로 이동하고 있어요…</p>
+    <a id="go" href="#">바로 열기</a>
+  </div>
+<script>
+  // 학생 개인 코드(?s=...)를 그대로 붙여 앱으로 넘겨줘요
+  var APP = 'https://script.google.com/macros/s/AKfycbw9O355DBnl0cxl3zYTdXh15SAIO623-oQLaXU4c7fcOhR7gnfooyxX9D7fLyInBOgM/exec';
+  var m = location.search.match(/[?&]s=([a-z0-9]+)/i);
+  var to = APP + (m ? '?s=' + m[1] : '');
+  document.getElementById('go').href = to;
+  location.replace(to);
+</script>
+</body>
+</html>
