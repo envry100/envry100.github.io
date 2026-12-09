@@ -241,6 +241,35 @@
   .copyall{margin-top:10px;width:100%;padding:12px;font-weight:800}
   .verline{margin:18px 0 6px;font-size:13px;color:var(--sub);text-align:center}
   .verline.bad{color:var(--danger);font-weight:700}
+
+  /* 수능독해 월~금 */
+  .sn .pill{background:var(--orange);color:#fff}
+  .sncount{font-size:15px;font-weight:800;color:var(--navy)}
+  .sncount b{font-size:22px;font-weight:900;color:var(--orange)}
+  .snguide{font-size:14px;color:var(--sub);margin:8px 0 14px;line-height:1.55}
+  .snguide b{color:var(--ink)}
+  .sndays{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .snday{min-height:72px;border:1.5px solid var(--line);background:#fff;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--navy);padding:6px 0}
+  .snday b{font-size:20px;font-weight:900;line-height:1.1}
+  .snday span{font-size:12px;color:var(--sub);font-weight:700}
+  .snday.today{border:2.5px solid var(--orange)}
+  .snday.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .snday.on span{color:var(--yellow)}
+  .snday:disabled{opacity:.6}
+  .snrows{margin-top:12px}
+  .snrow{display:grid;grid-template-columns:minmax(62px,96px) 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .snrow:last-child{border-bottom:0}
+  .snrow.me .bname{color:var(--navy)}
+  .snchips{display:flex;gap:4px}
+  .snchips i{flex:1;max-width:36px;height:30px;border-radius:9px;background:var(--cream);color:#C3BCAE;font-style:normal;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .snchips i.on{background:var(--yellow);color:var(--navy)}
+  .snrow.me .snchips i.on{background:var(--navy);color:#fff}
+  .snn{font-size:15px;font-weight:900;color:var(--navy);min-width:34px;text-align:right}
+  .snn.zero{color:var(--muted);font-weight:700}
+  .ttable td.snc{font-size:13px;letter-spacing:.02em;padding:9px 8px}
+  .ttable td.snc em{font-style:normal;color:#D6CFC2}
+  .ttable td.snc b{color:var(--navy);font-weight:900;background:var(--yellow);border-radius:4px;padding:0 1px}
+  .ttable td.snc.full{background:var(--yellow-soft)}
 </style>
 </head>
 <body>
@@ -255,7 +284,7 @@ var LOGO_MARK_W = 'data:image/webp;base64,UklGRhIXAABXRUJQVlA4WAoAAAAQAAAAnwAAmg
 <script>try{document.getElementById("bootlogo").src=LOGO_MARK;}catch(e){}</script>
 
 <script>
-var UI_VERSION = '2026-12-08d'; // 화면(Index.html) 버전
+var UI_VERSION = '2026-12-09a'; // 화면(Index.html) 버전
 var S = { tab: 'home', focus: '', tcls: '', stats: null, rewards: null, classes: [], url: '', cls: '', month: '', data: null, me: '', code: '', pin: '', view: 'home', teacher: null };
 var DAYS = ['일','월','화','수','목','금','토'];
 
@@ -436,6 +465,7 @@ function fullDate(s){ var p = s.split('-'); if (p.length < 3) return s; var d = 
 /* ───── 홈 탭 ───── */
 function homeTab(box){
   var list = homeTasks();
+  if (S.data.suneung){ box.appendChild(suneungCard()); box.appendChild(suneungBoard(S.data.suneung.week, true)); }
   if (!list.length){
     box.appendChild(monthNav());
     box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + '에는 아직 올라온 과제가 없어요.'}));
@@ -660,6 +690,7 @@ function shelfCard(){
 /* ───── 우리 반 탭 ───── */
 function classTab(box){
   box.appendChild(monthNav());
+  if (S.data.suneung) box.appendChild(suneungBoard(S.data.suneung.week, false));
   if (!S.data.tasks.length){
     box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + '에는 아직 올라온 과제가 없어요.'}));
     return;
@@ -686,6 +717,72 @@ function classGoalCard(){
     c.appendChild(el('div', {class:'reward' + (pct >= goal ? ' win' : ''), text: pct >= goal ? '목표 달성! ' + rw.classReward : goal + '%를 넘으면: ' + rw.classReward}));
   }
   return c;
+}
+
+/* ───── 수능독해: 월~금 버튼 ───── */
+var SN_DAYS = ['월','화','수','목','금'];
+function addDays(s, n){ var p = s.split('-'); var d = new Date(+p[0], +p[1]-1, +p[2] + n); return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2); }
+function md(s){ var p = s.split('-'); return (+p[1]) + '/' + (+p[2]); }
+function snDays(week, name){ var sn = S.data.suneung, w = sn && sn.checks[week]; return (w && w[name]) || []; }
+
+function suneungCard(){
+  var sn = S.data.suneung, week = sn.week, mine = snDays(week, S.me), td = today();
+  var c = el('div', {class:'act sn'});
+  c.appendChild(el('div', {class:'bhead'}, [
+    el('div', {class:'actmeta'}, [el('span', {class:'pill', text:'수능독해'}), '이번 주 ' + md(week) + ' ~ ' + md(addDays(week, 4))]),
+    el('div', {class:'sncount'}, [el('b', {text: String(mine.length)}), ' / 5'])
+  ]));
+  var g = el('div', {class:'snguide'});
+  g.appendChild(el('b', {text:'비문학'})); g.appendChild(document.createTextNode(' 하루 한 지문 하고 그날 버튼을 눌러요.'));
+  g.appendChild(el('br'));
+  g.appendChild(el('b', {text:'문학'})); g.appendChild(document.createTextNode(' 이번 주 분량을 다 했으면 다섯 개 모두 눌러요.'));
+  c.appendChild(g);
+  var row = el('div', {class:'sndays'});
+  SN_DAYS.forEach(function(dn, i){
+    var date = addDays(week, i), on = mine.indexOf(dn) >= 0;
+    row.appendChild(el('button', {class:'snday' + (on ? ' on' : '') + (date === td ? ' today' : ''), 'aria-pressed': on ? 'true' : 'false',
+      onclick: function(){ snToggle(week, dn, !on, this); }}, [el('b', {text: dn}), el('span', {text: on ? '✓ 했어요' : md(date)})]));
+  });
+  c.appendChild(row);
+  return c;
+}
+
+function suneungBoard(week, onHome){
+  var d = S.data;
+  var rows = d.students.map(function(n){ return { name: n, days: snDays(week, n) }; });
+  rows.sort(function(a, b){ return b.days.length - a.days.length || (a.name < b.name ? -1 : 1); });
+  var full = rows.filter(function(r){ return r.days.length >= 5; }).length;
+  var c = el('div', {class:'card'});
+  c.appendChild(el('div', {class:'bhead'}, [
+    el('div', null, [el('h2', {text:'우리 반 수능독해'}), el('div', {class:'sub', text: (onHome ? '이번 주 ' : '') + md(week) + ' ~ ' + md(addDays(week, 4)) + ' · 월~금'})]),
+    el('div', {class:'bcount'}, [el('b', {text: full + '/' + rows.length}), el('span', {text:'명 5일 다'})])
+  ]));
+  var list = el('div', {class:'snrows'});
+  rows.forEach(function(r){
+    var me = r.name === S.me;
+    list.appendChild(el('div', {class:'snrow' + (me ? ' me' : '')}, [
+      el('span', {class:'bname'}, [me ? el('em', {text:'나'}) : null, r.name]),
+      el('span', {class:'snchips'}, SN_DAYS.map(function(dn){ return el('i', {class: r.days.indexOf(dn) >= 0 ? 'on' : '', text: dn}); })),
+      el('span', {class:'snn' + (r.days.length ? '' : ' zero'), text: r.days.length + '/5'})
+    ]));
+  });
+  c.appendChild(list);
+  return c;
+}
+
+function snToggle(week, day, on, btn){
+  var sn = S.data.suneung, w = sn.checks[week] = sn.checks[week] || {};
+  var before = (w[S.me] || []).slice();
+  var after = on ? before.concat([day]) : before.filter(function(x){ return x !== day; });
+  w[S.me] = SN_DAYS.filter(function(x){ return after.indexOf(x) >= 0; });
+  render();
+  call('setSuneung', S.code, week, day, on).then(function(r){
+    w[S.me] = r.days; render();
+    if (on){
+      if (r.days.length >= 5){ toast(['수능독해 이번 주 5일 완성! 🎉']); confetti(80); }
+      else toast([day + '요일 수능독해 했어요 👏', '이번 주 ' + r.days.length + ' / 5']);
+    }
+  }).catch(function(e){ w[S.me] = before; render(); showError(e); });
 }
 
 function toggle(t, done, btn, delta){
@@ -845,6 +942,7 @@ function teacherView(){
     if (memos.childNodes.length){ card.appendChild(el('h3', {text:'학생 한 줄 메모'})); card.appendChild(memos); }
   }
   box.appendChild(card);
+  if (d.suneung) box.appendChild(teacherSuneung(d));
 
   // 학생별 개인 링크 (접어 두기)
   var links = (d.links || []).filter(function(x){ return x.code && S.url; });
@@ -876,6 +974,37 @@ function shareLink(x){
   var base = S.teacher && S.teacher.shareBase;
   if (base) return base + '?s=' + x.code;
   return x.short || (S.url + '?s=' + x.code);
+}
+
+/* 선생님: 수능독해 주별 요일 체크 */
+function teacherSuneung(d){
+  var sn = d.suneung, m = S.month;
+  var weeks = sn.weeks.filter(function(w){ return w.slice(0, 7) === m; });
+  var c = el('div', {class:'card'});
+  c.appendChild(el('div', {class:'bhead'}, [el('h2', {text:'수능독해 (월~금)'}), el('span', {class:'sub', text:'주마다 체크한 요일'})]));
+  if (!weeks.length){ c.appendChild(el('div', {class:'sub', text:'이번 달에는 표시할 주가 없어요.'})); return c; }
+  var head = el('tr', null, [el('th', {text:'학생'})]);
+  weeks.forEach(function(w){ head.appendChild(el('th', null, [el('div', {text: md(w) + '~' + md(addDays(w, 4))}), el('div', {class:'thtype', text: w === sn.week ? '이번 주' : '월화수목금'})])); });
+  var tbody = el('tbody');
+  d.students.forEach(function(n){
+    var tr = el('tr', null, [el('td', {text: n})]);
+    weeks.forEach(function(w){
+      var days = (sn.checks[w] && sn.checks[w][n]) || [];
+      var td = el('td', {class:'snc' + (days.length >= 5 ? ' full' : '')});
+      SN_DAYS.forEach(function(dn){ td.appendChild(days.indexOf(dn) >= 0 ? el('b', {text: dn}) : el('em', {text: dn})); });
+      td.appendChild(document.createTextNode(' ' + days.length));
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  var foot = el('tr', {class:'foot'}, [el('td', {text:'5일 다 한 인원'})]);
+  weeks.forEach(function(w){
+    var k = d.students.filter(function(n){ return ((sn.checks[w] && sn.checks[w][n]) || []).length >= 5; }).length;
+    foot.appendChild(el('td', {class:'rate', text: k + '/' + d.students.length}));
+  });
+  tbody.appendChild(foot);
+  c.appendChild(el('div', {class:'gridwrap'}, [el('table', {class:'ttable'}, [el('thead', null, [head]), tbody])]));
+  return c;
 }
 
 function copyText(text, btn, input){
