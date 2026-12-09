@@ -7,7 +7,7 @@
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-09a'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-09b'; // 서버 코드(Code.gs) 버전
 
 var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해' };
 var HEADERS = {
@@ -87,8 +87,9 @@ function getClassData(className, month) {
     .filter(function (r) { return str_(r[0]) === className && str_(r[1]); })
     .map(function (r) { return str_(r[1]); });
 
+  var snList = suneungClasses_();
   var tasks = rows_(SH.TASKS)
-    .filter(function (r) { return str_(r[1]) === className && fmtDate_(r[2]).indexOf(month) === 0; })
+    .filter(function (r) { return str_(r[1]) === className && fmtDate_(r[2]).indexOf(month) === 0 && !hiddenTask_(className, r[3], snList); })
     .map(function (r) {
       return { id: str_(r[0]), date: fmtDate_(r[2]), type: normType_(r[3]), title: str_(r[4]), note: str_(r[5]) };
     })
@@ -107,7 +108,7 @@ function getClassData(className, month) {
   });
 
   var sn = null;
-  if (isSuneungClass_(className)) {
+  if (isSuneungClass_(className, snList)) {
     var weeks = weeksOfMonth_(month), cw = weekStart_(new Date());
     if (weeks.indexOf(cw) < 0) weeks.push(cw);
     sn = { week: cw, weeks: weeks.sort(), checks: suneungChecks_(className, weeks, loadSuneung_()) };
@@ -122,9 +123,16 @@ function getClassData(className, month) {
  */
 var SUNEUNG_DAYS = ['월', '화', '수', '목', '금'];
 
-function isSuneungClass_(className) {
+function suneungClasses_() {
   var r = rows_(SH.SETTINGS).filter(function (x) { return str_(x[0]) === '수능독해 반'; })[0];
-  return (r ? str_(r[1]) : '중등 2학년, 중등 3학년').split(/[,，\/·]/).map(function (x) { return x.replace(/\s/g, ''); }).indexOf(str_(className).replace(/\s/g, '')) >= 0;
+  return (r ? str_(r[1]) : '중등 2학년, 중등 3학년').split(/[,，\/·]/).map(function (x) { return x.replace(/\s/g, ''); }).filter(String);
+}
+function isSuneungClass_(className, list) {
+  return (list || suneungClasses_()).indexOf(str_(className).replace(/\s/g, '')) >= 0;
+}
+/** 수능독해 반은 월~금 버튼이 독해숙제를 대신해요. 과제 탭의 독해숙제 줄은 화면·점수·완료율에서 빠져요. */
+function hiddenTask_(className, type, list) {
+  return normType_(type) === '독해숙제' && isSuneungClass_(className, list);
 }
 
 /** 그 날짜가 속한 주의 월요일 (yyyy-MM-dd) */
@@ -290,8 +298,9 @@ function getMyStats(code) {
 
 function loadAll_() {
   ensureTaskIds_();
+  var snList = suneungClasses_();
   var tasks = rows_(SH.TASKS)
-    .filter(function (r) { return str_(r[0]) && str_(r[1]); })
+    .filter(function (r) { return str_(r[0]) && str_(r[1]) && !hiddenTask_(str_(r[1]), r[3], snList); })
     .map(function (r) { return { id: str_(r[0]), cls: str_(r[1]), date: fmtDate_(r[2]), type: normType_(r[3]), title: str_(r[4]) }; });
   var recs = {};
   rows_(SH.RECORDS).forEach(function (r) {
