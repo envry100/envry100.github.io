@@ -284,7 +284,7 @@ var LOGO_MARK_W = 'data:image/webp;base64,UklGRhIXAABXRUJQVlA4WAoAAAAQAAAAnwAAmg
 <script>try{document.getElementById("bootlogo").src=LOGO_MARK;}catch(e){}</script>
 
 <script>
-var UI_VERSION = '2026-12-09a'; // 화면(Index.html) 버전
+var UI_VERSION = '2026-12-09b'; // 화면(Index.html) 버전
 var S = { tab: 'home', focus: '', tcls: '', stats: null, rewards: null, classes: [], url: '', cls: '', month: '', data: null, me: '', code: '', pin: '', view: 'home', teacher: null };
 var DAYS = ['일','월','화','수','목','금','토'];
 
@@ -468,7 +468,7 @@ function homeTab(box){
   if (S.data.suneung){ box.appendChild(suneungCard()); box.appendChild(suneungBoard(S.data.suneung.week, true)); }
   if (!list.length){
     box.appendChild(monthNav());
-    box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + '에는 아직 올라온 과제가 없어요.'}));
+    box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + (S.data.suneung ? '에는 아직 올라온 독서 과제가 없어요.' : '에는 아직 올라온 과제가 없어요.')}));
     return;
   }
   var upcoming = list[0].date >= today();
@@ -692,7 +692,7 @@ function classTab(box){
   box.appendChild(monthNav());
   if (S.data.suneung) box.appendChild(suneungBoard(S.data.suneung.week, false));
   if (!S.data.tasks.length){
-    box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + '에는 아직 올라온 과제가 없어요.'}));
+    box.appendChild(el('div', {class:'empty', text: monthLabel(S.month) + (S.data.suneung ? '에는 아직 올라온 독서 과제가 없어요.' : '에는 아직 올라온 과제가 없어요.')}));
     return;
   }
   box.appendChild(classGoalCard());
