@@ -7,14 +7,14 @@
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-23a'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-09b'; // 서버 코드(Code.gs) 버전
 
 var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해' };
 var HEADERS = {
   '설정': ['항목', '값', '설명'],
   '반': ['반이름', '과정', '메모'],
   '학생': ['반이름', '학생이름', '개인코드(자동)', '개인링크(자동)', '짧은링크(자동)'],
-  '과제': ['과제ID(비워두면 자동)', '반이름', '수업날짜', '종류(독서/독해숙제)', '책제목 또는 숙제범위', '메모', '책파일 링크(다운로드)'],
+  '과제': ['과제ID(비워두면 자동)', '반이름', '수업날짜', '종류(독서/독해숙제)', '책제목 또는 숙제범위', '메모'],
   '기록': ['마지막수정', '반이름', '학생이름', '과제ID', '과제', '완료', '한줄메모', '처음완료', '읽은날짜(반복독서)'],
   '수능독해': ['주(월요일)', '반이름', '학생이름', '체크한 요일', '마지막수정']
 };
@@ -91,7 +91,7 @@ function getClassData(className, month) {
   var tasks = rows_(SH.TASKS)
     .filter(function (r) { return str_(r[1]) === className && fmtDate_(r[2]).indexOf(month) === 0 && !hiddenTask_(className, r[3], snList); })
     .map(function (r) {
-      return { id: str_(r[0]), date: fmtDate_(r[2]), type: normType_(r[3]), title: str_(r[4]), note: str_(r[5]), file: fileUrl_(r[6]) };
+      return { id: str_(r[0]), date: fmtDate_(r[2]), type: normType_(r[3]), title: str_(r[4]), note: str_(r[5]) };
     })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 
@@ -383,8 +383,6 @@ function ensureSchema_() {
   if (rec && str_(rec.getDataRange().getValues()[0][8]) === '') {
     rec.getRange(1, 1, 1, HEADERS[SH.RECORDS].length).setValues([HEADERS[SH.RECORDS]]);
   }
-  var tk = sheet_(SH.TASKS);
-  if (tk && str_(tk.getRange(1, 7).getValue()) === '') tk.getRange(1, 7).setValue(HEADERS[SH.TASKS][6]);
   var set = sheet_(SH.SETTINGS);
   if (!set) return;
   var have = {};
@@ -670,13 +668,6 @@ function normMonth_(m) {
 function normType_(v) {
   var s = str_(v);
   return s.indexOf('숙제') >= 0 || s.indexOf('독해') >= 0 || s.indexOf('문제') >= 0 ? '독해숙제' : '독서';
-}
-/** '과제' 탭의 책파일 링크. 구글 드라이브 보기 링크는 바로 내려받는 주소로 바꿔요. https 주소가 아니면 빈 값. */
-function fileUrl_(v) {
-  var s = str_(v);
-  if (!/^https:\/\/[^\s]+$/.test(s)) return '';
-  var m = s.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([\w-]+)/);
-  return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : s;
 }
 /** 시트에 수식으로 들어가지 않도록 = + - @ 로 시작하는 글을 막습니다. */
 function safeText_(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; }
