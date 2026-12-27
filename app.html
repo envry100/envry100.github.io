@@ -152,6 +152,8 @@
   .brow .v{font-size:16px;font-weight:800;min-width:36px;text-align:right}
   .brow.not .bname,.brow.not .v{color:var(--muted);font-weight:500}
   .brow.me,.snrow.me{background:var(--tint);margin:0 -16px;padding-left:16px;padding-right:16px}
+  .deep .brow{grid-template-columns:86px minmax(0,1fr) 30px auto}
+  .brow .medal{width:30px;height:35px;margin:-2px 0}
   .brows.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px}
   .duo .brow{grid-template-columns:30px minmax(0,1fr) auto}
   .duo .brow.me{margin:0 -8px;padding:5px 8px}
@@ -504,6 +506,8 @@ var LEVELS = [
 function levelOf(p){ var i = 0; while (i + 1 < LEVELS.length && p >= LEVELS[i+1].min) i++; return {i:i, cur:LEVELS[i], next:LEVELS[i+1] || null}; }
 /* 배지는 '정독가' 하나: 스스로 더 읽은 초등 학생만 받아요. 책이 긴 초5·초6은 2번, 매주 1권인 초4는 3번 읽으면 돼요. */
 function deepReads(s){ return s.reread.max === 1 ? 2 : 3; }
+/* 반 현황에서 쓰는 기준: 개인 링크 없이 열면 점수 정보가 없어서 반 과정으로 정해요 (서버 rereadPoints_와 같은 기준) */
+function deepNeed(){ return S.stats && S.stats.reread ? deepReads(S.stats) : (S.data.course === '초등고학년' ? 2 : 3); }
 function deepBooks(s){ return s.books.filter(function(b){ return b.reads >= deepReads(s); }).length; }
 var BADGES = [
   {id:'deep', name:'정독가', ok:function(s){ return deepBooks(s) > 0; }, only:function(s){ return s.repeat; }}
@@ -723,13 +727,14 @@ function boardCard(t, onHome){
     ])]),
     el('div', {class:'bcount'}, [el('b', {text: doneN + '/' + rows.length}), el('span', {text:rep ? '명 읽음' : '명 완료'})])
   ]));
-  var list = el('div', {class:'brows' + (rep ? '' : ' duo')});
+  var need = deepNeed(), anyDeep = rep && rows.some(function(r){ return r.reads >= need; });
+  var list = el('div', {class:'brows' + (rep ? (anyDeep ? ' deep' : '') : ' duo')});
   rows.forEach(function(r){
     var me = r.name === S.me;
     var name = el('span', {class:'bname'}, [me ? el('em', {text:'나'}) : null, r.name]);
     var box = rep ? cells(Math.min(r.reads, max), max, me && S.fresh === t.id) : cells(r.done ? 1 : 0, 1, me && S.fresh === t.id);
     var val = el('span', {class:'v', text: r.done ? (rep ? r.reads + '번' : '완료') : '아직'});
-    list.appendChild(el('div', {class:'brow' + (me ? ' me' : '') + (r.done ? '' : ' not')}, rep ? [name, box, val] : [box, name, val]));
+    list.appendChild(el('div', {class:'brow' + (me ? ' me' : '') + (r.done ? '' : ' not')}, rep ? anyDeep ? [name, box, r.reads >= need ? medal() : el('span'), val] : [name, box, val] : [box, name, val]));
   });
   c.appendChild(list);
   return c;
