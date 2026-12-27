@@ -100,12 +100,50 @@ const auto=w=>!inY(wed(w))||!members.length?null:nth(w)>4?ALL:members[((pmOf(w)-
 const pick=w=>{const p={...prays[w],...dirty[w]};return p.name?{id:p.member,name:p.name,role:p.role||''}:auto(w)};
 const label=m=>`${m.name} ${m.role}`.trim();
 const ptx=w=>dirty[w]?.text??prays[w]?.text??'';
+/* 받은 기도제목을 카톡용으로 정리: 인사말을 빼고 항목마다 •를 붙여요. 낱말을 지어내거나 바꾸지는 않아요 */
+const tidy=raw=>{
+ const text=String(raw).replace(/[\u200b\ufeff]/g,'').replace(/\r/g,'').replace(/[ㅠㅜㅎㅋ]+|\^{2,}/g,' ').replace(/~{2,}/g,'~').replace(/[ \t\u00a0]+/g,' ').trim();if(!text)return'';
+ const END='(?:[\\s.,!~^ㅎㅋㅠㅜ🙏💚❤️♥☺😊🙇]*)$',re=(a,f)=>new RegExp(a,f||'u');
+ const trimEnd=s=>s.replace(re('[\\s.,!~^ㅎㅋㅠㅜ🙏💚❤️♥☺😊🙇]+$'),'').trim();
+ const WHO='(?:여러분|회장님|총무님|목사님|사모님|집사님들?|권사님들?|회원님들?|[가-힣]{2,4} ?(?:집사|권사)(?:님)?(?:입니다|이에요|예요)?)';
+ const PRAY='(?:(?:함께|꼭|많이|간절히|계속|늘|같이) )*(?:중보 ?)?기도(?:를|도)? ?(?:좀 |꼭 |많이 |함께 )*(?:부탁 ?(?:드립니다|드려요|드릴게요|드리겠습니다|해요|합니다)|해 ?(?:주세요|주십시오|줘요|줘|주시길|주시기를|주시면 감사하겠습니다|주시기 바랍니다|주시길 바랍니다|주시면 좋겠어요)|합니다|드립니다|바랍니다|요청 ?(?:합니다|드립니다))';
+ const skip=[re('^(?:(?:안녕하세요|안녕하십니까|샬롬|할렐루야|평안하세요|네|넵)[\\s,.!~^]*)+(?:'+WHO+'[\\s,.!~^]*)*$'),re('^'+WHO+'$'),
+  re('^(?:(?:항상|늘|정말|너무|미리|모두) )*(?:감사합니다|감사해요|감사드립니다|감사드려요|고맙습니다|고마워요|수고하세요|수고 ?많으십니다|사랑합니다|아멘)$'),re('^'+PRAY+'$'),re('^(?:주님 안에서 |주 안에서 )?(?:문안|인사) ?(?:드립니다|드려요)$'),
+  re('^(?:저의|제|저희|우리)? ?(?:이번 ?(?:주|달) )?기도 ?제목(?:은|입니다|이에요|이예요|(?:을|를)? ?(?:보내드려요|보내드립니다|보냅니다|올립니다|드립니다))?(?: ?(?:다음과|아래와) 같(?:습니다|아요))?[:：]?$')];
+ const hi=re('^(?:(?:안녕하세요|안녕하십니까|샬롬|할렐루야|평안하세요)[\\s,.!~^]*(?:(?:여러분|회장님|총무님|집사님들?|권사님들?|회원님들?|[가-힣]{2,4} ?(?:집사|권사)(?:입니다|이에요|예요))[\\s,.!~^]*)*)(?=\\S)');
+ const clean=s=>{s=s.replace(hi,'').replace(/^(?:집사님들?|권사님들?|회장님|총무님)[ ,.!^]*[~!,^.]+\s*(?=\S)/,'').replace(/^(?:[-–—*•·▪■◦○●✔✓☑→▶※]\s*)+/u,'').replace(/^(?:그리고|또한|또|마지막으로|아울러)[\s,]+/,'');
+  const p=s.replace(/^(?:저의|제|저희)? ?기도 ?제목(?:은|\s*[:：])\s+/u,'');s=trimEnd(p).replace(/(주|게 하)시고$/,'$1시길');if(p.length<s.length+9&&s.length<20&&/입니다$/.test(s)&&!skip.some(r=>r.test(s)))s=s.replace(/ ?입니다$/,'');
+  if(!s||skip.some(r=>r.test(s)))return'';
+  s=s.replace(/(도록|기를|길) ?(?:입니다|이에요|예요)$/,'$1').replace(/(\S)이고요$/,'$1');
+  const m=s.match(re('^(.*?(?:도록|위해|위해서|위하여|기를|시길|하길|되길|있길|하게|되게))[\\s,]+'+PRAY+'$'));return m&&!(m[1].length<7&&/위해서?$/.test(m[1]))?m[1].trim():s};
+ let t=text.replace(/\s*([①-⑳])\s*/g,(x,c)=>`\n${c.charCodeAt(0)-9311}) `);
+ if(/(?:^|\s)1\s?[.)]\s?\D/.test(t)&&/\s2\s?[.)]\s?\D/.test(t)){let k=1;t=t.replace(/(^|\s)(\d{1,2})\s?[.)]\s?(?=\D)/g,(x,a,n)=>+n===k?(k++,`\n${n}) `):x)}
+ const cut=line=>line.replace(/([.!?])\s+/g,'$1\n').replace(/((?:주세요|주십시오|주소서|하소서|드려요|드립니다|합니다|입니다|습니다|바랍니다|이에요|예요|어요|아요|해요|데요|구요|고요|줘)[~^!🙏]*)\s+(?=\S)/gu,'$1\n').replace(/(도록|기를|시길|하길|되길|위해|위해서)\s*,\s*(?=\S)/g,'$1\n').replace(/(도록|기를|시길|하길|되길)\s+(그리고|또한|또)\s+/g,'$1\n').replace(/((?:주|게 하)시고)[\s,]+(?=\S)/g,'$1\n').replace(/(도록|기를|시길|하길|되길)\s+(?=(?:\S+\s){0,2}\S+(?:이|가|은|는|도|의)\s.*(?:도록|기를|시길|하길|되길|게 해))/g,'$1\n').replace(/\s+\/\s+/g,'\n').split('\n');
+ const out=[];let num=false;
+ const put=s=>{const a=cut(s).map(clean).filter(Boolean);if(a.length)out.push(a.map((x,i)=>i<a.length-1&&/(다|요)$/.test(x)?x+'.':x).join(' '))};
+ for(let line of t.split('\n')){line=line.trim();if(!line)continue;
+  const n=line.match(/^\d{1,2}[.)]\s*(.*)$/);
+  if(n){num=true;put(n[1]);continue}
+  if(num&&out.length&&clean(line)&&!/^[-–*•·▪]/.test(line)){out[out.length-1]+=' '+clean(line);continue}
+  if(/^[[<〈【(]?[^.,!?]{1,14}[\]>〉】)]?\s?[:：]$/.test(line)||/^[[<〈【][^\]>〉】]{1,14}[\]>〉】]$/.test(line)){const h=line.replace(/[[\]<>〈〉【】:：]/g,'').trim();if(!skip.some(r=>r.test(h))&&!/^기도 ?제목$/.test(h))out.push('#'+h);num=false;continue}
+  /* 줄바꿈 없이 이어 쓴 글은 문장마다 나누되, 사정을 설명한 문장은 뒤의 부탁과 묶어요 */
+  const parts=cut(line);
+  let hold='';
+  for(const p of parts){const c=clean(p);if(!c)continue;
+   const ask=/(도록|기도|주세요|주십시오|주시|하시고|하시길|좋겠|소서|기를|길$|바랍|바라|원합|원해|소망|부탁|위해)/.test(p),full=/(다|요)[\s.!~^]*$/.test(p);
+   if(!ask&&full&&!/[고구]요[\s.!~^]*$/.test(p))hold+=(hold?' ':'')+c+'.';else{out.push(hold?hold+' '+c:c);hold=''}}
+  if(hold)out.push(trimEnd(hold));
+ }
+ let list=out.flatMap(s=>{const a=s.split(/\s*,\s*/);return a.length>1&&!/[.!?]/.test(s)&&a.every(x=>x.length>1&&x.length<=14&&!/(고|며|서|면|는|은|데|도록|위해|요|다)$/.test(x))?a:[s]});
+ if(!list.length)list=[trimEnd(text)||text];
+ return list.map(s=>s[0]==='#'?`\n[${s.slice(1)}]`:'• '+s).join('\n').trim();
+};
 const pcl=w=>dirty[w]?.close??(prays[w]?.close||P[w]);
 const get=(w,k)=>over[w]?.[k]??({head:`${HEAD}\n2027 말씀기도 · ${headRange(w)}`,open:M[w][0],close:M[w][1]}[k]);
 const message=w=>{const ds=daysOf(w).filter(inY),rest=ds.every(d=>read(w,d)===read(w,ds[0]))&&ds.length>1;
  const list=rest?`🌿 월요일~금요일\n${read(w,ds[0])}`:ds.map(d=>`✔ ${WD[(dt(d).getDay()+6)%7]}요일 (${md(d).join('/')})\n${amount(read(w,d))}`).join('\n\n');
  return[get(w,'head'),get(w,'open'),(ds.length>1?'📖 이번 주 읽을 말씀':'📖 오늘 읽을 말씀')+'\n\n'+list,get(w,'close')].filter(Boolean).join('\n\n')};
-const pmessage=w=>{const m=pick(w),d=md(wed(w));return[`${HEAD}\n수요 기도 · ${d[0]}월 ${d[1]}일`,m.id==='all'?'사랑하는 회원 여러분, 오늘은 온 회원이 한마음으로 함께 기도하는 날입니다.':`사랑하는 회원 여러분, 이번 주는 ${label(m)}님을 위해 함께 기도해요.`,`🙏 기도제목\n${ptx(w).trim()}`,pcl(w).trim()].filter(Boolean).join('\n\n')};
+const pmessage=w=>{const m=pick(w),d=md(wed(w));return[`${HEAD}\n수요 기도 · ${d[0]}월 ${d[1]}일`,m.id==='all'?'사랑하는 회원 여러분, 오늘은 온 회원이 한마음으로 함께 기도하는 날입니다.':`사랑하는 회원 여러분, 이번 주는 ${label(m)}님을 위해 함께 기도해요.`,`🙏 기도제목\n${tidy(ptx(w))}`,pcl(w).trim()].filter(Boolean).join('\n\n')};
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 /* 복사: 브라우저마다 되는 방식이 달라 두 가지를 모두 시도하고, 다 막히면 글을 직접 고르는 창을 띄워요 */
 const oldCopy=t=>{const a=el('textarea',{value:t});a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok};
@@ -150,7 +188,7 @@ function drawPray(){
 }
 function card(w){
  const m=pick(w),d=md(wed(w)),c=cards[w]={};
- const t=c.t=el('textarea',{id:'pt_'+w,rows:4,readOnly:!write,placeholder:write?'기도제목을 여기에 적어 주세요':'아직 기도제목이 없어요'});t.setAttribute('aria-label',`${label(m)} 기도제목`);
+ const t=c.t=el('textarea',{id:'pt_'+w,rows:4,readOnly:!write,placeholder:write?'받은 글을 그대로 붙여 넣으세요. 아래에 깔끔하게 정리돼요.':'아직 기도제목이 없어요'});t.setAttribute('aria-label',`${label(m)} 기도제목`);
  let tm;const type=k=>e=>{dirty[w]={...dirty[w],[k]:e.target.value};c.peek();clearTimeout(tm);tm=setTimeout(()=>savePray(w),1200)};
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
@@ -158,7 +196,7 @@ function card(w){
  const msg=el('p',{className:'bub',style:'margin-top:14px'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
- const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'단톡방에 올릴 문구가 만들어졌어요.'}),cp,shareBtn(()=>pmessage(w)),msg,ce,cl);
+ const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'보기 좋게 정리했어요. 아래 문구를 단톡방에 올려 주세요.'}),cp,shareBtn(()=>pmessage(w)),msg,ce,cl);
  const sel=el('select',{id:'ps_'+w}),l=[...members,ALL];if(!l.some(x=>x.id===m.id))l.unshift(m);sel.append(...l.map(x=>el('option',{value:x.id,textContent:label(x)})));sel.value=m.id;
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
