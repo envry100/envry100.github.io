@@ -89,6 +89,10 @@ let view='week',week=W[0],month=1,pm=1,db=null,write=false,ready=false,mready=fa
 let over={},members=[],prays={},editing=false,medit=false,mgr=false;try{mgr=localStorage.getItem('pray_mgr')==='1'}catch{}const dirty={},busy={},want={};
 
 const range=w=>{const d=daysOf(w).filter(inY);const a=md(d[0]),b=md(d[d.length-1]);return d.length<2?`${a[0]}월 ${a[1]}일`:a[0]===b[0]?`${a[0]}월 ${a[1]}일~${b[1]}일`:`${a[0]}월 ${a[1]}일~${b[0]}월 ${b[1]}일`};
+const headDay=s=>`${md(s)[0]}월 ${md(s)[1]}일(${WD[(dt(s).getDay()+6)%7]})`;
+const headRange=w=>{const d=daysOf(w).filter(inY),a=d[0],b=d[d.length-1];return a===b?headDay(a):`${headDay(a)}~${md(a)[0]===md(b)[0]?headDay(b).replace(/^\d+월 /,''):headDay(b)}`};
+/* '마태복음 6-10장' → '마태복음 6~10장 (5장 분량)'. 직접 고친 글이 이 모양이 아니면 그대로 보여요 */
+const amount=t=>{let n=0,u='';for(const p of t.split(',')){const m=p.trim().match(/ (\d+)(?:[-~](\d+))?(장|편)$/);if(!m||u&&u!==m[3])return t;u=m[3];n+=m[2]?m[2]-m[1]+1:1}return n>0?t.replace(/(\d)-(\d)/g,'$1~$2')+` (${n}${u} 분량)`:t};
 const read=(w,d)=>over[w]?.days?.[d]??D[d];
 /* 기도 담당: 바꾼 분이 있으면 그분, 없으면 명단 순서대로 달마다 네 분. 다섯째 수요일은 온 회원 */
 const auto=w=>!inY(wed(w))||!members.length?null:nth(w)>4?ALL:members[((pmOf(w)-1)*4+nth(w)-1)%members.length];
@@ -96,8 +100,10 @@ const pick=w=>{const p={...prays[w],...dirty[w]};return p.name?{id:p.member,name
 const label=m=>`${m.name} ${m.role}`.trim();
 const ptx=w=>dirty[w]?.text??prays[w]?.text??'';
 const pcl=w=>dirty[w]?.close??(prays[w]?.close||P[w]);
-const get=(w,k)=>over[w]?.[k]??({head:`${HEAD}\n2027 말씀기도 · ${range(w)}`,open:M[w][0],close:M[w][1]}[k]);
-const message=w=>[get(w,'head'),get(w,'open'),'📖 이번 주 읽을 말씀\n'+daysOf(w).filter(inY).map(d=>`${md(d).join('/')}(${WD[(dt(d).getDay()+6)%7]}) ${read(w,d)}`).join('\n'),get(w,'close')].filter(Boolean).join('\n\n');
+const get=(w,k)=>over[w]?.[k]??({head:`${HEAD}\n2027 말씀기도 · ${headRange(w)}`,open:M[w][0],close:M[w][1]}[k]);
+const message=w=>{const ds=daysOf(w).filter(inY),rest=ds.every(d=>read(w,d)===read(w,ds[0]))&&ds.length>1;
+ const list=rest?`🌿 월요일~금요일\n${read(w,ds[0])}`:ds.map(d=>`✔ ${WD[(dt(d).getDay()+6)%7]}요일 (${md(d).join('/')})\n${amount(read(w,d))}`).join('\n\n');
+ return[get(w,'head'),get(w,'open'),(ds.length>1?'📖 이번 주 읽을 말씀':'📖 오늘 읽을 말씀')+'\n\n'+list,get(w,'close')].filter(Boolean).join('\n\n')};
 const pmessage=w=>{const m=pick(w),d=md(wed(w));return[`${HEAD}\n수요 기도 · ${d[0]}월 ${d[1]}일`,m.id==='all'?'사랑하는 회원 여러분, 오늘은 온 회원이 한마음으로 함께 기도하는 날입니다.':`사랑하는 회원 여러분, 이번 주는 ${label(m)}님을 위해 함께 기도해요.`,`🙏 기도제목\n${ptx(w).trim()}`,pcl(w).trim()].filter(Boolean).join('\n\n')};
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 /* 복사: 브라우저마다 되는 방식이 달라 두 가지를 모두 시도하고, 다 막히면 글을 직접 고르는 창을 띄워요 */
@@ -108,7 +114,7 @@ const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!==
 const shareBtn=f=>el('button',{className:'plain',textContent:'카톡으로 바로 보내기',hidden:!navigator.share,onclick:()=>share(f())});
 const fail=e=>{if(e?.code==='invalid_argument'){write=false;draw()}toast(e?.code==='invalid_argument'?'수정 권한이 없어 저장되지 않았어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')};
 
-const dayRows=w=>daysOf(w).filter(inY).map(d=>{const i=(dt(d).getDay()+6)%7,m=i===2&&pick(w);return el('div',{className:'day'+(d===today()?' now':'')},el('b',{textContent:`${md(d).join('/')} ${WD[i]}`}),el('span',{},read(w,d),...(m?[el('small',{textContent:`기도: ${label(m)}`})]:[])))});
+const dayRows=w=>daysOf(w).filter(inY).map(d=>{const i=(dt(d).getDay()+6)%7,m=i===2&&pick(w);return el('div',{className:'day'+(d===today()?' now':'')},el('b',{textContent:`${md(d).join('/')} ${WD[i]}`}),el('span',{},read(w,d).replace(/(\d)-(\d)/g,'$1~$2'),...(m?[el('small',{textContent:`기도: ${label(m)}`})]:[])))});
 const thisWeek=()=>{const n=today();return W.find(x=>add(x,4)>=n)||W[W.length-1]};
 const weeksIn=m=>W.filter(w=>daysOf(w).some(d=>inY(d)&&md(d)[0]===m));
 function drawWeek(){
