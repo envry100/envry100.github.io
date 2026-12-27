@@ -165,6 +165,10 @@
   .cover{width:84px;height:112px;align-items:flex-start;justify-content:flex-start;padding:12px 6px 0 15px;font-family:var(--book);font-size:14px;font-weight:700;line-height:1.35;letter-spacing:-.03em;overflow:hidden}
   .cover::before{width:9px}
   .cover::after{content:"";position:absolute;left:15px;right:7px;bottom:11px;height:3px;background:rgba(255,255,255,.55)}
+  .bookwrap{position:relative}
+  .bookwrap .medal{position:absolute;right:-8px;bottom:-14px;width:58px;height:68px;filter:drop-shadow(0 2px 3px rgba(16,28,72,.35))}
+  .bookwrap .medal.new{animation:award .5s var(--ease-out) .35s both}
+  @keyframes award{from{opacity:0;transform:translateY(-14px) scale(1.5) rotate(-12deg)}to{opacity:1;transform:none}}
   .acthead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:18px}
   .acthead .acttitle{margin-bottom:0}
   .acthead .actnote{margin:8px 0 0}
@@ -638,7 +642,7 @@ function actionCard(t){
       el('div', {class:'acttitle', text: title}),
       t.note ? el('div', {class:'actnote', text: t.note}) : null
     ]),
-    book(t, title, true)
+    el('div', {class:'bookwrap'}, [book(t, title, true), coverMedal(t)])
   ]));
 
   var fresh = S.fresh === t.id;
@@ -826,6 +830,14 @@ function medal(){
     '<path d="M53.5 47.500c4-1.200 7-1.200 11 0M53.500 53c4-1.200 7-1.200 11 0" fill="none" stroke="#2148B5" stroke-width="2.600" stroke-linecap="round"/>' +
     '</svg>';
   return d.firstChild;
+}
+/* 정독가 기준만큼 읽은 책은 표지에 배지가 달려요. 방금 채웠으면 달리는 모습이 보여요. */
+function coverMedal(t){
+  var need = deepReads(S.stats), n = readsOf(t.id, S.me);
+  if (!S.stats.repeat || !repeatOn(t) || n < need) return null;
+  var m = medal();
+  if (S.fresh === t.id && n === need) m.classList.add('new');
+  return m;
 }
 function badgeCard(){
   var s = S.stats, n = deepBooks(s), hint = '같은 책을 ' + deepReads(s) + '번 읽으면 받아요';
