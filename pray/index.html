@@ -52,14 +52,13 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 .who{font-size:24px;font-weight:700;margin:0 0 10px}.who span{color:var(--blue)}
 .f{display:block;font-weight:500;margin-bottom:14px}.f>*{margin-top:4px;font-weight:400}
 #form{background:var(--soft);border-radius:14px;padding:18px 16px;margin-top:14px}
-.tod{border:3px solid var(--green);border-radius:16px;padding:16px 18px;margin-bottom:16px}.tod b{display:block;font-size:19px;color:var(--blue)}.tod strong{display:block;font:700 30px/1.25 "IBM Plex Sans KR",sans-serif}.tod span{font-size:18px;color:var(--sub)}.wedgo{border:3px dashed var(--blue);color:var(--blue);margin-bottom:16px}.card.pc{margin-top:0;padding-top:0;border:0}
+.tod{border:3px solid var(--green);border-radius:16px;padding:16px 18px;margin-bottom:16px}.tod b{display:block;font-size:19px;color:var(--blue)}.tod strong{display:block;font:700 30px/1.25 "IBM Plex Sans KR",sans-serif}.tod span{font-size:18px;color:var(--sub)}.card.pc{margin-top:0;padding-top:0;border:0}
 </style>
 <header><div class="in top"><img src="logo.png" width="323" height="75" alt="기독교대한감리회 예수님의사람들교회"><h1>2027 여선교회 말씀기도</h1></div><div class="bar"><div class="in"><nav role="tablist" aria-label="보기"><button role="tab" id="t-week" data-v="week">말씀</button><button role="tab" id="t-pray" data-v="pray">기도</button><button role="tab" id="t-month" data-v="month">월별 표</button></nav></div></div></header>
 <main class="in">
 <p id="state" role="status">불러오는 중이에요. 잠시만 기다려 주세요.</p>
 <section id="v-week">
-<div id="today" class="tod"></div><button id="wedgo" class="big wedgo" hidden>오늘 기도 문구 보내기 ▶</button>
-<div class="wn" id="wnav"><button id="back">◀ 이전 주</button><button id="next">다음 주 ▶</button><button id="now">이번 주로 돌아가기</button></div>
+<div id="today" class="tod"></div><div class="wn" id="wnav"><button id="back">◀ 이전 주</button><button id="next">다음 주 ▶</button><button id="now">이번 주로 돌아가기</button></div>
 <h2 id="wt"></h2><div id="days" class="days"></div><div id="notes"></div>
 <div class="card"><h2 id="nt">이번 주 공지</h2><button class="pri big" id="cp1">공지 복사하기</button><p id="msg" class="bub" style="margin-top:14px"></p><button class="plain" id="edit" hidden>말씀·문구 고치기</button><form id="form" hidden></form></div>
 </section>
@@ -226,8 +225,7 @@ const weeksIn=m=>W.filter(w=>daysOf(w).some(d=>inY(d)&&md(d)[0]===m));
 function drawWeek(){
  const i=W.indexOf(week);$('wnav').hidden=$('wt').hidden=$('days').hidden=!mgr;
  const n=today(),d=daysOf(week).find(x=>inY(x)&&x>=n)||daysOf(week).filter(inY).pop(),now=d===n;
- $('today').hidden=week!==thisWeek();$('today').replaceChildren(el('b',{textContent:now?`오늘 ${headDay(d)}`:d>n?`다음 읽을 날 ${headDay(d)}`:headDay(d)}),el('strong',{textContent:amount(read(week,d)).replace(/ \(.*/,'')}),el('span',{textContent:(amount(read(week,d)).match(/\((.*)\)/)||['',''])[1]}));
- $('wedgo').hidden=!(now&&d===wed(week));$('nt').textContent=week===thisWeek()&&daysOf(week)[0]<=n?'이번 주 공지':`${range(week)} 공지`;
+ $('today').hidden=week!==thisWeek();$('today').replaceChildren(el('b',{textContent:now?`오늘 ${headDay(d)}`:d>n?`다음 읽을 날 ${headDay(d)}`:headDay(d)}),el('strong',{textContent:amount(read(week,d)).replace(/ \(.*/,'')}),el('span',{textContent:(amount(read(week,d)).match(/\((.*)\)/)||['',''])[1]}));$('nt').textContent=week===thisWeek()&&daysOf(week)[0]<=n?'이번 주 공지':`${range(week)} 공지`;
  $('back').disabled=i<1;$('next').disabled=i>W.length-2;$('now').hidden=week===thisWeek();
  $('wt').textContent=range(week);$('days').replaceChildren(...dayRows(week));
  $('notes').replaceChildren(...(write&&mgr?daysOf(week).filter(d=>N[d]&&!over[week]?.days?.[d]):[]).map(d=>el('p',{className:'note',textContent:`${md(d).join('/')} 확인 필요: ${N[d]}`})));
@@ -278,7 +276,7 @@ async function savePray(w,say){
  try{const r=db.doc('prayers/'+w);await(!o.text.trim()&&!o.close&&auto(w)?.id===m.id?r.delete():r.set(o));ok=true;prays[w]=o;if(dirty[w]===c)delete dirty[w];if(want[w]&&!dirty[w]){delete want[w];toast('저장했어요.')}}catch(e){delete want[w];fail(e)}
  const again=busy[w]===2;delete busy[w];if(ok&&again)savePray(w);
 }
-$('pb').onclick=()=>{pm--;drawPray()};$('pn').onclick=()=>{pm++;drawPray()};$('wedgo').onclick=()=>{view='pray';sel=null;history.replaceState(null,'','#pray');draw();scrollTo(0,0)};
+$('pb').onclick=()=>{pm--;drawPray()};$('pn').onclick=()=>{pm++;drawPray()};
 function drawMonth(){
  $('mbar').replaceChildren(...Array.from({length:12},(_,i)=>{const b=el('button',{textContent:i+1+'월',onclick(){month=i+1;drawMonth()}});b.setAttribute('aria-pressed',month===i+1);return b}));
  $('mlist').replaceChildren(...weeksIn(month).map(w=>el('div',{className:'wk'},el('h3',{textContent:range(w)}),el('div',{className:'days'},...dayRows(w)),el('button',{textContent:'이 주 말씀 보기',onclick(){view='week';go(w);scrollTo(0,0)}}))));
