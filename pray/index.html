@@ -59,7 +59,7 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 <section id="v-month" hidden><div id="mbar" class="months" aria-label="월 선택"></div><div id="mlist"></div></section>
 <style>
 .mb{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;padding:13px 0;border-top:1px solid var(--line)}.mb>b{font:400 25px "Do Hyeon",sans-serif;color:var(--link)}.mb p{margin:0;font-weight:700;font-size:22px}.mb p small{font-weight:400;font-size:18px;color:var(--sub)}.mb div>span{font-size:18px;color:var(--sub)}.ed{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}.ed button{padding:6px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:16px;max-width:92vw;width:max-content;font-weight:500;z-index:9;text-align:center}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:16px;max-width:92vw;width:max-content;font-weight:500;z-index:9;text-align:center}
 </style>
 <style>
 .sum{border:2px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0 0}.sum button{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:12px 14px}.sum button:first-child{border-top:0}
@@ -86,7 +86,7 @@ const ALL={id:'all',name:'온 회원',role:'함께 기도'};
 const HEAD='[예수님의사람들교회 여선교회]';
 const today=()=>iso(new Date());
 let view='week',week=W[0],month=1,pm=1,db=null,write=false,ready=false,mready=false,pready=false;
-let over={},members=[],prays={},editing=false,medit=false,mgr=false;try{mgr=localStorage.getItem('pray_mgr')==='1'}catch{}const dirty={},busy={};
+let over={},members=[],prays={},editing=false,medit=false,mgr=false;try{mgr=localStorage.getItem('pray_mgr')==='1'}catch{}const dirty={},busy={},want={};
 
 const range=w=>{const d=daysOf(w).filter(inY);const a=md(d[0]),b=md(d[d.length-1]);return d.length<2?`${a[0]}월 ${a[1]}일`:a[0]===b[0]?`${a[0]}월 ${a[1]}일~${b[1]}일`:`${a[0]}월 ${a[1]}일~${b[0]}월 ${b[1]}일`};
 const read=(w,d)=>over[w]?.days?.[d]??D[d];
@@ -121,7 +121,7 @@ function drawPray(){
  $('pb').parentElement.hidden=!ok;
  if(!ok)return;
  $('psum').replaceChildren(...ws.map(w=>{const has=!!ptx(w).trim();return el('button',{onclick(){const c=cards[w];c.box.scrollIntoView({block:'start'});if(write)c.t.focus({preventScroll:true})}},el('b',{textContent:md(wed(w)).join('/')}),el('strong',{textContent:label(pick(w))}),el('i',{className:has?'ok':'',textContent:has?'받았어요':'아직'}))}));
- const key=JSON.stringify([pm,write,mgr,members,ws.map(pick)]);
+ const key=JSON.stringify([pm,write,mgr,members,ws.map(w=>{const m=pick(w);return m.id+label(m)})]);
  if(key!==pKey){if(pKey.startsWith('['+pm+',')&&/TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('pcards').contains(document.activeElement))return;pKey=key;$('pcards').replaceChildren(...ws.map(card))}
  ws.forEach(w=>cards[w].sync());
 }
@@ -145,9 +145,9 @@ function card(w){
  return c.box=el('div',{className:'card pc'},el('h2',{textContent:`${d[0]}월 ${d[1]}일 수요일`}),el('p',{className:'who'},el('span',{textContent:label(m)})),t,save,show,ch,sl);
 }
 async function savePray(w,say){
- if(busy[w]){busy[w]=2;return}const c=dirty[w];if(!db||!c)return;
+ if(say){want[w]=1;toast('저장하고 있어요.')}if(busy[w]){busy[w]=2;return}const c=dirty[w];if(!db||!c){if(want[w]&&db){delete want[w];toast('저장했어요.')}return}
  busy[w]=1;const m=pick(w),o={member:m.id,name:m.name,role:m.role,text:ptx(w)},cl=pcl(w).trim();if(cl&&cl!==P[w])o.close=cl;let ok=false;
- try{const r=db.doc('prayers/'+w);await(!o.text.trim()&&!o.close&&auto(w)?.id===m.id?r.delete():r.set(o));ok=true;prays[w]=o;if(dirty[w]===c)delete dirty[w];if(say)toast('저장했어요.')}catch(e){fail(e)}
+ try{const r=db.doc('prayers/'+w);await(!o.text.trim()&&!o.close&&auto(w)?.id===m.id?r.delete():r.set(o));ok=true;prays[w]=o;if(dirty[w]===c)delete dirty[w];if(want[w]&&!dirty[w]){delete want[w];toast('저장했어요.')}}catch(e){delete want[w];fail(e)}
  const again=busy[w]===2;delete busy[w];if(ok&&again)savePray(w);
 }
 $('pb').onclick=()=>{pm--;drawPray()};$('pn').onclick=()=>{pm++;drawPray()};
