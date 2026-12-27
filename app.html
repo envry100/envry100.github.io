@@ -242,6 +242,22 @@
   .verline{margin:18px 0 6px;font-size:13px;color:var(--sub);text-align:center}
   .verline.bad{color:var(--danger);font-weight:700}
 
+  /* 간식 쿠폰 */
+  .coupon{display:flex;align-items:center;gap:14px;background:var(--yellow);color:var(--navy);border-radius:20px;padding:14px 18px;margin:4px 0 14px}
+  .coupon .cicon{font-size:36px;line-height:1}
+  .coupon .ctxt{flex:1;min-width:0}
+  .coupon b{display:block;font-size:19px;font-weight:900}
+  .coupon span{display:block;font-size:14px;font-weight:700;line-height:1.45;margin-top:2px}
+  .cprow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .cprow:last-child{border-bottom:0}
+  .cprow .cpname{flex:1;min-width:0;font-weight:800}
+  .cprow .cpname span{display:block;font-size:13px;font-weight:500;color:var(--sub)}
+  .cprow .cpleft{font-size:15px;font-weight:900;white-space:nowrap}
+  .cprow .cpleft.zero{color:var(--muted)}
+  .cprow button{min-height:44px;padding:8px 12px;font-size:14px;font-weight:800;white-space:nowrap;background:var(--cream);color:var(--navy)}
+  .cprow button.use{background:var(--navy);color:#fff}
+  .cprow button:disabled{opacity:.35}
+
   /* 수능독해 월~금 */
   .sn .pill{background:var(--orange);color:#fff}
   .sncount{font-size:15px;font-weight:800;color:var(--navy)}
@@ -284,8 +300,8 @@ var LOGO_MARK_W = 'data:image/webp;base64,UklGRhIXAABXRUJQVlA4WAoAAAAQAAAAnwAAmg
 <script>try{document.getElementById("bootlogo").src=LOGO_MARK;}catch(e){}</script>
 
 <script>
-var UI_VERSION = '2026-12-09b'; // 화면(Index.html) 버전
-var S = { tab: 'home', focus: '', tcls: '', stats: null, rewards: null, classes: [], url: '', cls: '', month: '', data: null, me: '', code: '', pin: '', view: 'home', teacher: null };
+var UI_VERSION = '2026-12-27a'; // 화면(Index.html) 버전
+var S = { tab: 'home', focus: '', tcls: '', stats: null, classes: [], url: '', cls: '', month: '', data: null, me: '', code: '', pin: '', view: 'home', teacher: null };
 var DAYS = ['일','월','화','수','목','금','토'];
 
 function call(fn){
@@ -465,6 +481,7 @@ function fullDate(s){ var p = s.split('-'); if (p.length < 3) return s; var d = 
 /* ───── 홈 탭 ───── */
 function homeTab(box){
   var list = homeTasks();
+  if (S.stats.coupon) box.appendChild(couponCard());
   if (S.data.suneung){ box.appendChild(suneungCard()); box.appendChild(suneungBoard(S.data.suneung.week, true)); }
   if (!list.length){
     box.appendChild(monthNav());
@@ -479,6 +496,21 @@ function homeTab(box){
     box.appendChild(boardCard(t, true));
   });
   box.appendChild(taskList());
+}
+
+/* 간식 쿠폰: 남은 장수와 이번 달에 몇 개 더 하면 받는지 */
+function couponCard(){
+  var cp = S.stats.coupon, d = S.data, use = d.rewards && d.rewards.couponUse;
+  var rest = d.tasks.filter(function(t){ return !isDone(t.id, S.me); }).length;
+  var goal = d.tasks.length && rest ? (+S.month.split('-')[1]) + '월 과제 ' + rest + '개를 더 끝내면 1장 받아요' : '';
+  return el('div', {class:'coupon'}, [
+    el('div', {class:'cicon', text:'🎟️'}),
+    el('div', {class:'ctxt'}, [
+      el('b', {text: cp.left ? '내 간식 쿠폰 ' + cp.left + '장' : (cp.used ? '간식 쿠폰을 다 썼어요' : '아직 간식 쿠폰이 없어요')}),
+      goal ? el('span', {text: goal}) : null,
+      use ? el('span', {text: use}) : null
+    ])
+  ]);
 }
 
 /* 지금 할 일 카드 */
@@ -638,7 +670,7 @@ function stampCard(){
     grid.appendChild(el('div', {class:'stampcell'}, [stp, el('div', {class:'slabel', text: dateLabel(t.date).replace(/ \(.\)/, '')})]));
   });
   c.appendChild(grid);
-  var reward = S.stats && S.stats.rewards && S.stats.rewards.personal;
+  var reward = S.data.rewards && S.data.rewards.personal;
   if (pct === 100) c.appendChild(el('div', {class:'reward win', text: '이번 달 완주!' + (reward ? ' ' + reward : '')}));
   else if (reward) c.appendChild(el('div', {class:'reward', text: '도장을 모두 채우면: ' + reward}));
   return c;
@@ -703,7 +735,7 @@ function classGoalCard(){
   var d = S.data, total = d.tasks.length * d.students.length, done = 0;
   d.tasks.forEach(function(t){ d.students.forEach(function(n){ if (isDone(t.id, n)) done++; }); });
   var pct = total ? Math.round(done / total * 100) : 0;
-  var rw = (S.stats && S.stats.rewards) || S.rewards || {};
+  var rw = d.rewards || {};
   var goal = rw.classGoal || 0;
   var c = el('div', {class:'card'});
   c.appendChild(el('div', {class:'bhead'}, [
@@ -817,6 +849,7 @@ function afterStats(st, msg, party, allDone){
   var newB = earned(st).filter(function(id){ return earned(before).indexOf(id) < 0; });
   var lines = [];
   if (allDone) lines.push('🏆 이번 달 도장판 완성!');
+  if (st.coupon && before.coupon && st.coupon.left > before.coupon.left) lines.push('🎟️ 간식 쿠폰 1장을 받았어요!');
   if (lvUp){ var lv = levelOf(st.points).cur; lines.push('레벨 업! ' + lv.icon + ' ' + lv.name); }
   newB.forEach(function(id){ var b = BADGES.filter(function(x){ return x.id === id; })[0]; lines.push('새 뱃지 ' + b.icon + ' ' + b.name); });
   if (msg) lines.unshift(msg);
@@ -942,6 +975,7 @@ function teacherView(){
     if (memos.childNodes.length){ card.appendChild(el('h3', {text:'학생 한 줄 메모'})); card.appendChild(memos); }
   }
   box.appendChild(card);
+  if (d.coupons && d.students.length) box.appendChild(teacherCoupons(d));
   if (d.suneung) box.appendChild(teacherSuneung(d));
 
   // 학생별 개인 링크 (접어 두기)
@@ -974,6 +1008,32 @@ function shareLink(x){
   var base = S.teacher && S.teacher.shareBase;
   if (base) return base + '?s=' + x.code;
   return x.short || (S.url + '?s=' + x.code);
+}
+
+/* 선생님: 간식 쿠폰 남은 장수와 사용 처리 */
+function teacherCoupons(d){
+  var c = el('div', {class:'card'});
+  c.appendChild(el('div', {class:'bhead'}, [el('h2', {text:'간식 쿠폰'}), el('span', {class:'sub', text:'한 달 완주마다 1장'})]));
+  d.students.forEach(function(n){
+    var cp = d.coupons[n];
+    var send = function(use){ return function(){
+      var row = this.parentNode;
+      Array.prototype.forEach.call(row.querySelectorAll('button'), function(b){ b.disabled = true; });
+      call('setCoupon', S.pin, d.className, n, use, cp.used).then(function(r){
+        d.coupons[n] = r; render();
+        toast([n + (use ? ' 쿠폰 1장 사용' : ' 쿠폰 사용 되돌림'), '남은 쿠폰 ' + r.left + '장']);
+      }).catch(function(e){ render(); toast([errMsg(e)]); });
+    }; };
+    var useBtn = el('button', {class:'use', text:'1장 쓰기', onclick: send(true)});
+    useBtn.disabled = cp.left < 1;
+    c.appendChild(el('div', {class:'cprow'}, [
+      el('div', {class:'cpname'}, [n, cp.used ? el('span', {text:cp.used + '장 씀 · ' + md(cp.last)}) : null]),
+      el('span', {class:'cpleft' + (cp.left ? '' : ' zero'), text:'🎟️ ' + cp.left + '장'}),
+      cp.used ? el('button', {text:'되돌리기', onclick: send(false)}) : null,
+      useBtn
+    ]));
+  });
+  return c;
 }
 
 /* 선생님: 수능독해 주별 요일 체크 */
@@ -1031,7 +1091,7 @@ function start(params){
     }).catch(function(e){ S.view = 'home'; render(); showError(e); });
   }
   call('getClasses').then(function(r){
-    S.classes = r.classes; S.url = r.url; S.rewards = r.rewards;
+    S.classes = r.classes; S.url = r.url;
     var want = params && params['class'];
     if (want && S.classes.some(function(c){ return c.name === want; })) openClass(want);
     else if (params && params.mode === 'teacher') openTeacher();
