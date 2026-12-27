@@ -22,7 +22,7 @@
   :root{
     --ground:#E9EEF8; --sheet:#FFFFFF; --ink:#161C2B; --sub:#4D566B; --muted:#616B81;
     --main:#2148B5; --main-2:#183791; --tint:#E4EBFA; --grid:#9DB2DF; --line:#D5DDEE;
-    --pen:#D5311F; --bulb:#FFD43B; --on-main:#D3DEF8;
+    --pen:#D5311F; --bulb:#FFD43B; --on-main:#D3DEF8; --sky:#DDF0FA;
     --book:"Hahmlet","Nanum Myeongjo","AppleMyungjo",serif;
     --ease-out:cubic-bezier(.23,1,.32,1);
   }
@@ -151,9 +151,23 @@
   .duo .brow.me{margin:0 -8px;padding:5px 8px}
   .duo .brow .v{font-size:14px}
 
+  /* 책마다 다른 색 · 우리 반 구역은 연한 하늘색 */
+  .board{background:var(--sky)}
+  .board .brow.me,.board .snrow.me{background:#fff}
+  .bk{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:42px;border-radius:2px 4px 4px 2px;background:var(--b);color:#fff;font-weight:800;font-size:15px;padding-left:5px}
+  .bk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:2px 0 0 2px;background:rgba(0,0,0,.22)}
+  .cover{width:84px;height:112px;align-items:flex-start;justify-content:flex-start;padding:12px 6px 0 15px;font-family:var(--book);font-size:14px;font-weight:700;line-height:1.35;letter-spacing:-.03em;overflow:hidden}
+  .cover::before{width:9px}
+  .cover::after{content:"";position:absolute;left:15px;right:7px;bottom:11px;height:3px;background:rgba(255,255,255,.55)}
+  .acthead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:18px}
+  .acthead .acttitle{margin-bottom:0}
+  .acthead .actnote{margin:8px 0 0}
+  .btitle{display:flex;gap:12px;align-items:center;min-width:0}
+  .bhead:has(.btitle){align-items:center}
+
   /* 이번 달 목록 */
   .tlist{margin-top:10px}
-  .trow{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border-radius:0;border-top:1px solid var(--line);padding:10px 0;min-height:62px}
+  .trow{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border-radius:0;border-top:1px solid var(--line);padding:10px 0;min-height:62px}
   .trow.cur .ttitle{color:var(--main)}
   .trow .num{position:relative;width:36px;height:36px;border:1px solid var(--grid);font-weight:700;font-size:15px;color:var(--sub);display:flex;align-items:center;justify-content:center;background:#fff}
   .tmain{min-width:0}
@@ -390,6 +404,10 @@ function circle(i, fresh){
   o.style.transform = 'rotate(' + ((i || 0) * 47 % 60 - 24) + 'deg)';
   return o;
 }
+/* 책 색: 이달 목록 순서대로 정해져서 홈·목록·우리 반·책장에서 같은 책은 같은 색 */
+var BOOK_COLORS = ['#2C7550','#B65314','#6A4899','#10747F','#8C5A24'];
+function bookColor(id){ var i = 0; S.data.tasks.forEach(function(t, k){ if (t.id === id) i = k; }); return BOOK_COLORS[i % BOOK_COLORS.length]; }
+function book(t, text, cover){ var b = el('span', {class:'bk' + (cover ? ' cover' : ''), text: text}); if (cover) b.setAttribute('aria-hidden', 'true'); b.style.setProperty('--b', bookColor(t.id)); return b; }
 function cells(n, total, fresh, big){
   var c = el('span', {class:'cells' + (big ? ' big' : '')});
   for (var i = 0; i < total; i++) c.appendChild(el('i', null, [i < n ? circle(i, fresh && i === n - 1) : null]));
@@ -607,9 +625,15 @@ function couponGuide(){
 function actionCard(t){
   var hw = t.type === '독해숙제', done = isDone(t.id, S.me);
   var c = el('div', {class:'act' + (hw ? ' hw' : '')});
-  c.appendChild(el('div', {class:'actmeta'}, [el('b', {text: typeLabel(t)}), fullDate(t.date) + ' 수업']));
-  c.appendChild(el('div', {class:'acttitle', text: t.title || (hw ? '독해문제집' : '책')}));
-  if (t.note) c.appendChild(el('div', {class:'actnote', text: t.note}));
+  var title = t.title || (hw ? '독해문제집' : '책');
+  c.appendChild(el('div', {class:'acthead'}, [
+    el('div', null, [
+      el('div', {class:'actmeta'}, [el('b', {text: typeLabel(t)}), fullDate(t.date) + ' 수업']),
+      el('div', {class:'acttitle', text: title}),
+      t.note ? el('div', {class:'actnote', text: t.note}) : null
+    ]),
+    book(t, title, true)
+  ]));
 
   var fresh = S.fresh === t.id;
   if (!done){
@@ -664,10 +688,10 @@ function boardCard(t, onHome){
 
   var c = el('div', {class:'card board'});
   c.appendChild(el('div', {class:'bhead'}, [
-    el('div', null, [
+    el('div', {class:'btitle'}, [onHome ? null : book(t, ''), el('div', null, [
       el('h2', {text: rep ? '우리 반 읽은 횟수' : '우리 반 완료 현황'}),
       el('div', {class:'sub', text: (onHome ? '' : fullDate(t.date) + ' · ') + (t.title || typeLabel(t))})
-    ]),
+    ])]),
     el('div', {class:'bcount'}, [el('b', {text: doneN + '/' + rows.length}), el('span', {text:rep ? '명 읽음' : '명 완료'})])
   ]));
   var list = el('div', {class:'brows' + (rep ? '' : ' duo')});
@@ -697,7 +721,7 @@ function taskList(){
   d.tasks.forEach(function(t, i){
     var ok = isDone(t.id, S.me), n = repeatOn(t) ? readsOf(t.id, S.me) : 0;
     list.appendChild(el('button', {class:'trow' + (curIds.indexOf(t.id) >= 0 ? ' cur' : ''), onclick: function(){ S.focus = t.id; render(); window.scrollTo(0, 0); }}, [
-      el('span', {class:'num'}, [String(i + 1), ok ? circle(i) : null]),
+      book(t, String(i + 1)),
       el('span', {class:'tmain'}, [
         el('span', {class:'ttitle', text: t.title || typeLabel(t)}),
         el('span', {class:'tdate'}, [el('em', {class: t.type === '독해숙제' ? 'hw' : '', text: typeLabel(t)}), ' · ' + dateLabel(t.date)])
@@ -780,10 +804,10 @@ function shelfCard(){
   c.appendChild(el('h2', {text: '나의 책장 ' + books.length + '권'}));
   if (!books.length){ c.appendChild(el('div', {class:'sub', text:'책을 다 읽으면 여기에 한 권씩 꽂혀요.'})); return c; }
   var shelf = el('div', {class:'shelf'});
-  var colors = ['#2148B5','#B3372A','#2B6A5B','#6B4A2B','#3F78A8','#7A2E4D','#3B4256'];
+  var known = {}; S.data.tasks.forEach(function(x){ known[x.title] = bookColor(x.id); });
   books.slice(-30).forEach(function(b, i){
     var sp = el('div', {class:'spine', title: b.title}, [el('span', {text: b.title.replace(/^\(예시\)\s*/, '')})]);
-    sp.style.background = colors[i % colors.length];
+    sp.style.background = known[b.title] || BOOK_COLORS[(i + 2) % BOOK_COLORS.length];
     sp.style.height = (162 + (i * 17) % 28) + 'px'; sp.style.width = (30 + (i * 7) % 12) + 'px';
     if (b.reads > 1) sp.appendChild(el('em', {class:'times', text:'×' + b.reads}));
     shelf.appendChild(sp);
@@ -857,7 +881,7 @@ function suneungBoard(week, onHome){
   var rows = d.students.map(function(n){ return { name: n, days: snDays(week, n) }; });
   rows.sort(function(a, b){ return b.days.length - a.days.length || (a.name < b.name ? -1 : 1); });
   var full = rows.filter(function(r){ return r.days.length >= 5; }).length;
-  var c = el('div', {class:'card'});
+  var c = el('div', {class:'card board'});
   c.appendChild(el('div', {class:'bhead'}, [
     el('div', null, [el('h2', {text:'우리 반 수능독해'}), el('div', {class:'sub', text: (onHome ? '이번 주 ' : '') + md(week) + ' ~ ' + md(addDays(week, 4)) + ' · 월~금'})]),
     el('div', {class:'bcount'}, [el('b', {text: full + '/' + rows.length}), el('span', {text:'명 5일 다'})])
