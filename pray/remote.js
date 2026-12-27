@@ -1,5 +1,5 @@
 // 저장소 연결: 구글 시트(앱스 스크립트)와 화면을 이어 줘요. SERVER가 비어 있으면 말씀 보기만 됩니다.
-const SERVER = '';
+const SERVER = 'https://script.google.com/macros/s/AKfycbwnRs5qd7-LgB9BPrcelayuxIBzuaPBkfdMLcvxSj-AqC5oH45W3mA3MYa0HIJxJG6WzQ/exec';
 {
   const S = { weeks: {}, members: {}, prayers: {} }, subs = [];
   let loaded = false, writes = 0, busy = 0, first;

@@ -72,7 +72,7 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 <div class="card" id="mbox" hidden><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
 </section>
 <button id="mgr" class="plain" hidden style="margin:0 0 50px;color:var(--sub);font-size:18px"></button></main><div id="toast" role="status" hidden></div>
-<script src="data.js"></script><script src="remote.js"></script>
+<script src="data.js?v=3"></script><script src="remote.js?v=3"></script>
 <script>{
 const $=i=>document.getElementById(i),WD=['월','화','수','목','금'];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
