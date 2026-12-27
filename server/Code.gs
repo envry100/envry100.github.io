@@ -4,19 +4,21 @@
  * - 같은 반 친구들의 완료 여부를 서로 볼 수 있습니다.
  * - 선생님: 비밀번호를 넣으면 모든 반의 현황과 학생들이 남긴 한 줄 메모를 봅니다.
  * - 중등 2·3학년(설정 탭 '수능독해 반')은 매주 월~금 수능독해 버튼을 눌러요.
+ * - 초등 4·5학년(설정 탭 '쿠폰 반')은 한 달 과제를 모두 끝내면 간식 쿠폰을 1장 받고, 선생님 화면에서 사용 처리해요.
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-09b'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-27a'; // 서버 코드(Code.gs) 버전
 
-var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해' };
+var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해', COUPON: '쿠폰' };
 var HEADERS = {
   '설정': ['항목', '값', '설명'],
   '반': ['반이름', '과정', '메모'],
   '학생': ['반이름', '학생이름', '개인코드(자동)', '개인링크(자동)', '짧은링크(자동)'],
   '과제': ['과제ID(비워두면 자동)', '반이름', '수업날짜', '종류(독서/독해숙제)', '책제목 또는 숙제범위', '메모'],
   '기록': ['마지막수정', '반이름', '학생이름', '과제ID', '과제', '완료', '한줄메모', '처음완료', '읽은날짜(반복독서)'],
-  '수능독해': ['주(월요일)', '반이름', '학생이름', '체크한 요일', '마지막수정']
+  '수능독해': ['주(월요일)', '반이름', '학생이름', '체크한 요일', '마지막수정'],
+  '쿠폰': ['사용일', '반이름', '학생이름', '사용한 장수']
 };
 
 /* ───────── 웹앱 진입점 ───────── */
@@ -45,7 +47,8 @@ var API_FNS = {
   getMyStats: function (a) { return getMyStats(a); },
   setCheck: function (a, b, c, d, e) { return setCheck(a, b, c, d, e); },
   setSuneung: function (a, b, c, d) { return setSuneung(a, b, c, d); },
-  getTeacherOverview: function (a, b) { return getTeacherOverview(a, b); }
+  getTeacherOverview: function (a, b) { return getTeacherOverview(a, b); },
+  setCoupon: function (a, b, c, d, e) { return setCoupon(a, b, c, d, e); }
 };
 
 function doPost(e) {
@@ -72,7 +75,7 @@ function getClasses() {
     .map(function (r) { return { name: str_(r[0]), course: str_(r[1]) }; });
   var url = '';
   try { url = ScriptApp.getService().getUrl(); } catch (e) {}
-  return { classes: list, url: url, rewards: getRewards_() };
+  return { classes: list, url: url };
 }
 
 function getClassData(className, month) {
@@ -113,7 +116,7 @@ function getClassData(className, month) {
     if (weeks.indexOf(cw) < 0) weeks.push(cw);
     sn = { week: cw, weeks: weeks.sort(), checks: suneungChecks_(className, weeks, loadSuneung_()) };
   }
-  return { className: className, course: str_(cls[1]), repeat: str_(cls[1]) === REPEAT_COURSE, month: month, students: students, tasks: tasks, records: records, suneung: sn };
+  return { className: className, course: str_(cls[1]), repeat: str_(cls[1]) === REPEAT_COURSE, month: month, students: students, tasks: tasks, records: records, suneung: sn, rewards: getRewards_(className) };
 }
 
 /* ───────── 수능독해 (월~금 요일 버튼) ─────────
@@ -124,8 +127,12 @@ function getClassData(className, month) {
 var SUNEUNG_DAYS = ['월', '화', '수', '목', '금'];
 
 function suneungClasses_() {
-  var r = rows_(SH.SETTINGS).filter(function (x) { return str_(x[0]) === '수능독해 반'; })[0];
-  return (r ? str_(r[1]) : '중등 2학년, 중등 3학년').split(/[,，\/·]/).map(function (x) { return x.replace(/\s/g, ''); }).filter(String);
+  return classListSetting_('수능독해 반', '중등 2학년, 중등 3학년');
+}
+/** 설정 탭에 쉼표로 적은 반 목록 (띄어쓰기는 무시). 줄이 없으면 기본값. */
+function classListSetting_(key, fallback) {
+  var r = rows_(SH.SETTINGS).filter(function (x) { return str_(x[0]) === key; })[0];
+  return (r ? str_(r[1]) : fallback).split(/[,，\/·]/).map(function (x) { return x.replace(/\s/g, ''); }).filter(String);
 }
 function isSuneungClass_(className, list) {
   return (list || suneungClasses_()).indexOf(str_(className).replace(/\s/g, '')) >= 0;
@@ -285,15 +292,74 @@ function getStudentHome(code) {
   return { stats: st, data: getClassData(st.className, '') };
 }
 
-/** 개인 링크 학생의 전체 기간 성취(포인트, 책장, 연속 완주 등)와 보상 문구를 돌려줍니다. */
+/** 개인 링크 학생의 전체 기간 성취(포인트, 책장, 연속 완주 등)와 쿠폰 장수를 돌려줍니다. */
 function getMyStats(code) {
   var me = getStudentByCode(code);
   var all = loadAll_();
   var st = computeStats_(me.className, me.student, all);
   st.className = me.className;
   st.student = me.student;
-  st.rewards = getRewards_();
+  st.coupon = isCouponClass_(me.className) ? couponOf_(me.className, me.student, st.fullMonths, rows_(SH.COUPON)) : null;
   return st;
+}
+
+/* ───────── 간식 쿠폰 ─────────
+ * '설정' 탭의 '쿠폰 반'에 적은 반만 보여요. 한 달 과제를 모두 끝낼 때마다 1장씩 자동으로 생겨요.
+ * 쓴 쿠폰은 선생님 화면에서 표시하고, '쿠폰' 탭에 한 줄씩 저장돼요. 남은 장수 = 완주한 달 수 - 쓴 장수.
+ */
+var COUPON_CLASSES = '초등 4학년, 초등 5학년';
+var COUPON_USE = '쿠폰 1장을 쓰면 그날 젤리가 2개에서 5개로!';
+
+function isCouponClass_(className, list) {
+  return (list || classListSetting_('쿠폰 반', COUPON_CLASSES)).indexOf(str_(className).replace(/\s/g, '')) >= 0;
+}
+
+function couponOf_(className, student, earned, rows) {
+  var used = 0, last = '';
+  rows.forEach(function (r) {
+    if (str_(r[1]) !== className || str_(r[2]) !== student) return;
+    used += Number(r[3]) || 0;
+    last = fmtDate_(r[0]);
+  });
+  return { earned: earned, used: used, left: Math.max(0, earned - used), last: last };
+}
+
+/** 선생님이 쿠폰 1장을 사용 처리(use=true)하거나 마지막 사용을 되돌려요(use=false). seenUsed는 화면에 보이던 사용 장수예요. */
+function setCoupon(pin, className, student, use, seenUsed) {
+  if (!checkPin_(pin)) throw new Error('비밀번호가 맞지 않아요.');
+  className = str_(className); student = str_(student);
+  if (!isCouponClass_(className)) throw new Error('쿠폰을 쓰는 반이 아니에요.');
+  var known = rows_(SH.STUDENTS).some(function (r) { return str_(r[0]) === className && str_(r[1]) === student; });
+  if (!known) throw new Error('학생을 찾을 수 없어요. 새로고침 해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName(SH.COUPON);
+    if (!sh) {
+      sh = ss.insertSheet(SH.COUPON);
+      sh.getRange(1, 1, 1, HEADERS[SH.COUPON].length).setValues([HEADERS[SH.COUPON]]).setFontWeight('bold').setBackground('#FFF3D6');
+      sh.setFrozenRows(1);
+    }
+    var earned = computeStats_(className, student, loadAll_()).fullMonths;
+    var now = couponOf_(className, student, earned, rows_(SH.COUPON));
+    // 응답이 끊겨 다시 눌렀을 때 두 번 처리되지 않게, 화면과 시트가 다르면 최신 장수만 돌려줘요
+    if (now.used !== Number(seenUsed)) return now;
+    if (use) {
+      if (now.left < 1) throw new Error('남은 쿠폰이 없어요.');
+      sh.appendRow([new Date(), className, student, 1]);
+    } else {
+      var values = sh.getDataRange().getValues();
+      for (var i = values.length - 1; i > 0; i--) {
+        if (str_(values[i][1]) === className && str_(values[i][2]) === student) { sh.deleteRow(i + 1); break; }
+      }
+    }
+    SpreadsheetApp.flush();
+    return couponOf_(className, student, earned, rows_(SH.COUPON));
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function loadAll_() {
@@ -372,9 +438,16 @@ function getShareBase_() {
   return v.split('?')[0].replace(/\/?$/, '/');
 }
 
-function getRewards_() {
+/** 보상 문구. 쿠폰을 쓰지 않는 반(6학년·중등)에는 반 목표만 보내고 보상 문구는 보내지 않아요. */
+function getRewards_(className) {
   var get = function (k) { var r = rows_(SH.SETTINGS).filter(function (x) { return str_(x[0]) === k; })[0]; return r ? str_(r[1]) : ''; };
-  return { personal: get('개인 완주 보상'), classGoal: Number(get('반 목표(%)')) || 0, classReward: get('반 목표 보상') };
+  var on = isCouponClass_(className);
+  return {
+    classGoal: Number(get('반 목표(%)')) || 0,
+    personal: on ? get('개인 완주 보상') : '',
+    classReward: on ? get('반 목표 보상') : '',
+    couponUse: on ? get('쿠폰 사용 안내') : ''
+  };
 }
 
 /** 예전에 만든 시트에도 새 칸·새 설정이 생기도록 맞춥니다. */
@@ -387,9 +460,11 @@ function ensureSchema_() {
   if (!set) return;
   var have = {};
   rows_(SH.SETTINGS).forEach(function (r) { have[str_(r[0])] = true; });
-  [['개인 완주 보상', '한 달 과제를 모두 끝내면 슬기 쿠폰 1장!', '내 과제를 한 달 동안 모두 끝낸 학생에게 주는 보상 (학생 화면에 보여요)'],
+  [['개인 완주 보상', '한 달 과제를 모두 끝내면 슬기 쿠폰 1장!', '내 과제를 한 달 동안 모두 끝낸 학생에게 주는 보상 (쿠폰 반 학생 화면에만 보여요)'],
    ['반 목표(%)', '90', '반 전체 완료율이 이 숫자를 넘으면 반 보상 (숫자만)'],
-   ['반 목표 보상', '다 같이 간식 파티 🎉', '반 목표를 달성하면 받는 보상 (학생 화면에 보여요)'],
+   ['반 목표 보상', '', '반 목표를 달성하면 받는 보상 (쿠폰 반 학생 화면에만 보여요. 비워두면 안 보여요)'],
+   ['쿠폰 반', COUPON_CLASSES, '간식 쿠폰을 쓰는 반 (쉼표로 구분, 반 탭의 반이름과 똑같이)'],
+   ['쿠폰 사용 안내', COUPON_USE, '쿠폰으로 무엇을 할 수 있는지 (쿠폰 반 학생 화면에 보여요)'],
    ['공유 링크 주소', '', 'GitHub 다리 페이지 주소 (예: https://아이디.github.io/). 넣으면 학생 링크가 이 주소로 바뀌고 카톡에 썸네일이 떠요'],
    ['수능독해 반', '중등 2학년, 중등 3학년', '월~금 수능독해 버튼이 보이는 반 (쉼표로 구분, 반 탭의 반이름과 똑같이)']
   ].forEach(function (r) { if (!have[r[0]]) set.appendRow(r); });
@@ -509,6 +584,7 @@ function getTeacherOverview(pin, month) {
   month = str_(month) ? normMonth_(month) : defaultMonth_(null);
   try { ensureShortLinks_(); } catch (e) {}
   var all = loadAll_();
+  var couponList = classListSetting_('쿠폰 반', COUPON_CLASSES), couponRows = rows_(SH.COUPON);
   var codes = {};
   rows_(SH.STUDENTS).forEach(function (r) {
     if (!str_(r[1])) return;
@@ -523,7 +599,12 @@ function getTeacherOverview(pin, month) {
       var d = getClassData(c.name, month);
       d.links = codes[c.name] || [];
       d.points = {};
-      d.students.forEach(function (n) { d.points[n] = computeStats_(c.name, n, all).points; });
+      d.coupons = isCouponClass_(c.name, couponList) ? {} : null;
+      d.students.forEach(function (n) {
+        var st = computeStats_(c.name, n, all);
+        d.points[n] = st.points;
+        if (d.coupons) d.coupons[n] = couponOf_(c.name, n, st.fullMonths, couponRows);
+      });
       return d;
     })
   };
