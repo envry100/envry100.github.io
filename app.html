@@ -492,7 +492,8 @@ function loadClass(){
 }
 function isDone(tid, name){ var r = S.data.records[tid]; return !!(r && r[name] && r[name].done); }
 function readsOf(tid, name){ var r = S.data.records[tid]; return (r && r[name] && r[name].done) ? Math.max(1, r[name].reads || 0) : 0; }
-function repeatOn(t){ return !!S.data.repeat && t.type !== '독해숙제'; }
+/* 책은 모든 반이 읽은 횟수를 세요. 다시 읽기 점수는 초등만 있어요 (S.stats.reread) */
+function repeatOn(t){ return t.type !== '독해숙제'; }
 function memoOf(tid, name){ var r = S.data.records[tid]; return (r && r[name] && r[name].memo) || ''; }
 
 var LEVELS = [
@@ -504,15 +505,13 @@ var LEVELS = [
   {min:1000, name:'슬기의 숲'}
 ];
 function levelOf(p){ var i = 0; while (i + 1 < LEVELS.length && p >= LEVELS[i+1].min) i++; return {i:i, cur:LEVELS[i], next:LEVELS[i+1] || null}; }
-/* 배지는 '정독가' 하나: 스스로 더 읽은 초등 학생만 받아요. 책이 긴 초5·초6은 2번, 매주 1권인 초4는 3번 읽으면 돼요. */
-function deepReads(s){ return s.reread.max === 1 ? 2 : 3; }
-/* 반 현황에서 쓰는 기준: 개인 링크 없이 열면 점수 정보가 없어서 반 과정으로 정해요 (서버 rereadPoints_와 같은 기준) */
-function deepNeed(){ return S.stats && S.stats.reread ? deepReads(S.stats) : (S.data.course === '초등고학년' ? 2 : 3); }
-function deepBooks(s){ return s.books.filter(function(b){ return b.reads >= deepReads(s); }).length; }
+/* 배지는 '정독가' 하나. 같은 책을 초4는 3번, 초5·초6·중등은 2번 이상 읽으면 받아요 (도로시가 정함) */
+function deepNeed(){ return S.data.course === '초등저학년' ? 3 : 2; }
+function deepBooks(s){ return s.books.filter(function(b){ return b.reads >= deepNeed(); }).length; }
 var BADGES = [
-  {id:'deep', name:'정독가', ok:function(s){ return deepBooks(s) > 0; }, only:function(s){ return s.repeat; }}
+  {id:'deep', name:'정독가', ok:function(s){ return deepBooks(s) > 0; }}
 ];
-function earned(s){ return BADGES.filter(function(b){ return (!b.only || b.only(s)) && b.ok(s); }).map(function(b){ return b.id; }); }
+function earned(s){ return BADGES.filter(function(b){ return b.ok(s); }).map(function(b){ return b.id; }); }
 
 function classView(){
   var d = S.data, box = el('div');
@@ -669,7 +668,7 @@ function actionCard(t){
     (rec.days || []).forEach(function(x){ var p = x.split('-'), k = p.length === 3 ? (+p[1]) + '/' + (+p[2]) : x; perDay[k] = (perDay[k] || 0) + 1; });
     var days = Object.keys(perDay).map(function(k){ return k + (perDay[k] > 1 ? '(' + perDay[k] + '번)' : ''); });
     if (days.length) c.appendChild(el('div', {class:'days', text:'읽은 날  ' + days.join(' · ')}));
-    var rr = S.stats.reread, plus = n === 1 ? rr.second : (n <= rr.max ? rr.more : 0);
+    var rr = S.stats.reread, plus = !rr ? 0 : n === 1 ? rr.second : (n <= rr.max ? rr.more : 0);
     c.appendChild(el('button', {class:'doit', text: '한 번 더 읽었어요' + (plus ? '  +' + plus + '점' : ''), onclick: function(){ toggle(t, true, this, 1); }}));
   } else {
     c.appendChild(el('div', {class:'countrow'}, [
@@ -772,7 +771,7 @@ function recordTab(box){
   box.appendChild(heroCard());
   box.appendChild(monthNav());
   if (S.data.tasks.length) box.appendChild(stampCard());
-  if (S.stats.repeat) box.appendChild(badgeCard());
+  box.appendChild(badgeCard());
   box.appendChild(shelfCard());
 }
 
@@ -838,14 +837,14 @@ function medal(){
 }
 /* 정독가 기준만큼 읽은 책은 표지에 배지가 달려요. 방금 채웠으면 달리는 모습이 보여요. */
 function coverMedal(t){
-  var need = deepReads(S.stats), n = readsOf(t.id, S.me);
-  if (!S.stats.repeat || !repeatOn(t) || n < need) return null;
+  var need = deepNeed(), n = readsOf(t.id, S.me);
+  if (!repeatOn(t) || n < need) return null;
   var m = medal();
   if (S.fresh === t.id && n === need) m.classList.add('new');
   return m;
 }
 function badgeCard(){
-  var s = S.stats, n = deepBooks(s), hint = '같은 책을 ' + deepReads(s) + '번 읽으면 받아요';
+  var s = S.stats, n = deepBooks(s), hint = '같은 책을 ' + deepNeed() + '번 읽으면 받아요';
   return el('div', {class:'card'}, [
     el('h2', {text:'나의 배지'}),
     el('div', {class:'bdg' + (n ? ' on' : '')}, [
@@ -1092,7 +1091,7 @@ function teacherView(){
   if (!d.tasks.length){
     card.appendChild(el('div', {class:'sub', text:'이번 달 과제가 없어요.'}));
   } else {
-    if (d.repeat) card.appendChild(el('div', {class:'sub', style:'margin-bottom:8px', text:'칸 안 숫자는 그 책을 읽은 횟수예요.'}));
+    if (d.tasks.some(repeatOn)) card.appendChild(el('div', {class:'sub', style:'margin-bottom:8px', text:'칸 안 숫자는 그 책을 읽은 횟수예요.'}));
     var head = el('tr', null, [el('th', {text:'학생'})]);
     d.tasks.forEach(function(t){ head.appendChild(el('th', null, [el('div', {text: dateLabel(t.date).replace(/ \(.\)/, '')}), el('div', {class: 'thtype' + (t.type === '독해숙제' ? ' hw' : ''), text: typeLabel(t)})])); });
     head.appendChild(el('th', {text:'완료'}));
@@ -1104,7 +1103,7 @@ function teacherView(){
       d.tasks.forEach(function(t){
         var r = d.records[t.id] && d.records[t.id][n];
         var ok = !!(r && r.done); if (ok) cnt++;
-        var rr = ok && d.repeat && t.type !== '독해숙제' ? Math.max(1, r.reads || 0) : 0;
+        var rr = ok && repeatOn(t) ? Math.max(1, r.reads || 0) : 0;
         tr.appendChild(el('td', {class: ok ? 'y' + (t.type === '독해숙제' ? ' hw' : '') : 'n', text: ok ? (rr ? String(rr) : '') : '–', 'aria-label': ok ? (rr ? rr + '번 읽음' : '완료') : '아직'}));
       });
       tr.appendChild(el('td', {class:'rate', text: cnt + '/' + d.tasks.length}));
