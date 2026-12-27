@@ -4,7 +4,7 @@
 <script>
 /* 카카오톡 안에서 열리면 휴대폰의 원래 브라우저로 바로 옮겨요. 돌아와서 새로고침할 때는 다시 옮기지 않아요 */
 if(/KAKAOTALK/i.test(navigator.userAgent)&&!/scrap/i.test(navigator.userAgent)){let done=false;try{done=sessionStorage.getItem('moved')==='1';sessionStorage.setItem('moved','1')}catch{}
-if(!done)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+if(!done){const u=location.href;addEventListener('load',()=>setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u)},200))}}
 </script>
 <meta name="robots" content="noindex">
 <meta name="description" content="이번 주 함께 읽을 말씀을 확인하세요.">
