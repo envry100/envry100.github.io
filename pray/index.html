@@ -104,7 +104,61 @@ const auto=w=>!inY(wed(w))||!members.length?null:nth(w)>4?ALL:members[((pmOf(w)-
 const pick=w=>{const p={...prays[w],...dirty[w]};return p.name?{id:p.member,name:p.name,role:p.role||''}:auto(w)};
 const label=m=>`${m.name} ${m.role}`.trim();
 const ptx=w=>dirty[w]?.text??prays[w]?.text??'';
-/* 받은 기도제목을 카톡용으로 정리: 인사말을 빼고 항목마다 •를 붙여요. 낱말을 지어내거나 바꾸지는 않아요 */
+/* 낱말로만 적힌 기도제목을 말하듯 풀어 써요: 가족 화목 → 가족이 화목하길. 뜻이 분명하지 않으면 '~을 위해'로만 바꿔요 */
+const speak=(()=>{
+ const last=w=>w.charCodeAt(w.length-1)-0xAC00,ko=w=>{const c=last(w);return c>=0&&c<11172},bat=w=>last(w)%28>0;
+ const j=(w,a,b)=>w+(bat(w)?a:b),sub=w=>/(^|\s)(저|나|제)$/.test(w)?w.replace(/(저|나|제)$/,x=>x==='나'?'내가':'제가'):j(w,'이','가'),obj=w=>j(w,'을','를');
+ const ELD=/(어머니|아버지|부모님|할머니|할아버지|어머님|아버님|장인|장모|엄마|아빠|[가-힣]님)$/;
+ const MAN=/^(저|나|본인|우리|저희|제|큰|작은|둘째|셋째|첫째|막내|가족|온가족|식구들?|가정|남편|아내|신랑|부부|아들|딸|큰아들|작은아들|막내아들|큰딸|작은딸|막내딸|며느리|사위|자녀들?|아이들?|아이|애들|손주들?|손자|손녀|조카|동생|남동생|여동생|언니|오빠|형|누나|형제들?|자매|친정|시댁|친구|청년들?|성도들?|교우들?|환우들?)$/;
+ const man=w=>MAN.test(w)||ELD.test(w)||/(아들|딸|아이|자녀|손주|동생)$/.test(w);
+ const WHEN=/^(새해|올해|내년|이번 ?달|이번 ?주|매일|날마다|매주|함께|꼭|다시|(첫|둘|셋|넷)째는)$/;
+ const HA='화목 건강 강건 평안 형통 행복 화평 안전 무탈 순산 승진 성공 금연 금주 화해 순종 동행 부흥 성장 성숙 승리 졸업 쾌유 쾌차 전역 제대 독립 연합'.split(' ');
+ const BE={회복:'회복되',치유:'치유되',치료:'잘 치료되',완치:'완치되',해결:'해결되',안정:'안정되',복음화:'복음화되',개선:'개선되',완화:'완화되',구원:'구원받',번창:'번창하',하나됨:'하나되',응답:'응답되'};
+ const OB={완독:'완독하',통독:'통독하',묵상:'묵상하',극복:'극복하',마무리:'잘 마무리하',준비:'잘 준비하',시험:'잘 보',면접:'잘 보',수능:'잘 보',이사:'잘 마치',배우자:'만나'};
+ const TO={취업:'취업하',합격:'합격하',입학:'입학하',적응:'잘 적응하',정착:'잘 정착하',취직:'취직하'};
+ const GO='수술 사업 장사 농사 재활 재판'.split(' ');
+ const SICK=/((?:치매|감기|독감|통증|당뇨|고혈압|디스크|관절염|몸살|두통|요통|(?:우울|불면|불안|공황|후유|합병|어지럼)증|(?:위|폐|간|장|비|피부|기관지)염|(?:위|폐|간|유방|대장|갑상선|췌장|전립선|혈액)?암))$/,GIFT=/^(지혜|용기|힘|인내|분별력|담대함)$/;
+ const ALL_N=[...HA,...Object.keys(BE),...Object.keys(OB),...Object.keys(TO),...GO,'생활','검사'].sort((a,b)=>b.length-a.length);
+ const ADV={빠른:'빨리',완전한:'완전히',온전한:'온전히',신속한:'신속히',무사한:'무사히'};
+ const gil=(v,e)=>e?(/(받|있|않)$/.test(v)?v+'으시길':v+'시길'):v+'길';
+ return s=>{
+  s=s.trim().replace(/(도록|기를)$/,x=>x==='도록'?'길':'길').replace(/(하|되|받|가|오|보|키|찾|나|니|낫|끊|있|살|않|리|읽|쓰|지)기$/,(x,a,i,t)=>/(아기|이야기|감기|위기|용기|경기|시기|나기|보기|가기|오기|자기|지기)$/.test(t)&&!/(하|되)기$/.test(t)?x:a+'길');
+  const lead=(s.match(/^\([^)]*\)\s*/)||[''])[0];let b=s.slice(lead.length);
+  const wi=/(을|를) 위해서?$/.test(b);b=b.replace(/(을|를) 위해서?$/,'').replace(new RegExp('('+ALL_N.join('|')+')(이요|요|이에요|예요)$'),'$1');
+  if(!ko(b)||/[.!?,]/.test(b)||b.length>26||/(다|요|길|소서|위해|위해서|고|서|며|면|히|게|줘|오|까|데|은|는|이|가|을|를|에|도)$/.test(b)&&!ALL_N.some(n=>b.endsWith(n))&&!man(b.split(' ').pop()))return s;
+  const keep=lead+obj(b)+' 위해',n=ALL_N.find(x=>b.endsWith(x));
+  const z=b.split(' '),g=z.pop();
+  if(SICK.test(b))return lead+sub(b.replace(/의 /g,' '))+' 나아지길';
+  const mate=b.match(/^(?:(.*) )?((?:좋은|믿음의|신실한) (?:배우자|짝))$/);
+  if(mate)return lead+(mate[1]?(man(mate[1].split(' ').pop())?sub(mate[1]):mate[1])+' ':'')+obj(mate[2])+' 만나길';
+  if(/^(믿음|신앙|재정)$/.test(g)&&z.every(x=>man(x.replace(/의$/,''))))return lead+sub(b.replace(/의 /g,' '))+(g==='재정'?' 채워지길':' 자라길');
+  if(GIFT.test(g)&&z.every(x=>man(x.replace(/(에게|의)$/,''))))return lead+(z.length?z.join(' ').replace(/(에게|의)$/,'')+'에게 ':'')+obj(g)+' 주시길';
+  if(g==='충만'&&z.length)return lead+j(z.join(' '),'으로','로').replace(/([가-힣])으로$/,(x,c)=>(c.charCodeAt(0)-0xAC00)%28===8?c+'로':x)+' 충만하길';
+  if(!n)return keep;
+  let p=b.slice(0,-n.length);
+  if(p&&!p.endsWith(' ')&&n!=='생활'){if(!man(p.split(' ').pop())&&!/(교회|믿음|신앙|성경|가정|사업장|직장|재정|관계)$/.test(p))return keep}
+  p=p.trim();let ws=p?p.split(/\s+/):[],adv='';
+  if(ws.length&&ADV[ws[ws.length-1]])adv=ADV[ws.pop()]+' ';
+  if(ws.length)ws[ws.length-1]=ws[ws.length-1].replace(/(..)의$/,'$1');
+  const w=ws[ws.length-1]||'';p=ws.join(' ');
+  if(/(과|와|및)$/.test(w)&&!man(w)||/(른|운|한|는|된|진)$/.test(w)&&!man(w))return keep;
+  if(ws.length&&!ko(w)&&!'시험면접수능검사수술이사'.includes(n))return keep;
+  const who=()=>{let k=0;while(k<ws.length&&(man(ws[k])||WHEN.test(ws[k])))k++;return k};
+  const front=a=>{const t=a.filter(x=>WHEN.test(x)).map(x=>x==='새해'?'새해에':x),m=a.filter(x=>!WHEN.test(x));return[...t,...(m.length?[sub(m.join(' '))]:[])].join(' ')};
+  const eld=x=>ELD.test(x),J=(...a)=>lead+a.filter(Boolean).join(' ');
+  if(HA.includes(n)||BE[n]){const v=BE[n]||n+'하';if(!w)return J(adv+gil(v));if(/적$/.test(w))return J(p+'으로',adv+gil(v));const k=who();
+   return k===ws.length?J(front(ws),adv+gil(v,eld(w))):J(sub(p),adv+gil(v))}
+  const k=who();
+  if(k===ws.length&&(OB[n]||TO[n])){const s0=front(ws);return TO[n]?J(s0,adv+gil(TO[n],eld(w))):J(s0,obj(n),adv+gil(OB[n],eld(w)))}
+  const F=front(ws.slice(0,k)),R=ws.slice(k).join(' '),e=k&&eld(ws[k-1]);
+  if(TO[n])return J(F,R+'에',adv+gil(TO[n],e));
+  if(OB[n])return/^(시험|면접|수능|이사)$/.test(n)?J(F,(R?R+' ':'')+obj(n),gil(OB[n],e)):J(F,obj(R),adv+gil(OB[n],e));
+  if(n==='검사')return J((p?p+' ':'')+'검사 결과가 좋길');
+  if(n==='생활'){const at=b.endsWith(' 생활')?' ':'';return J(F,(R?R+at:'')+'생활을 잘 하길')}
+  return J((p?p+' ':'')+j(n,'이','가')+' 잘 되길');
+ };
+})();
+/* 받은 기도제목을 카톡용으로 정리: 인사말을 빼고 항목마다 •를 붙여요. 사정을 지어내지는 않아요 */
 const tidy=raw=>{
  const text=String(raw).replace(/[\u200b\ufeff]/g,'').replace(/\r/g,'').replace(/[ㅠㅜㅎㅋ]+|\^{2,}/g,' ').replace(/~{2,}/g,'~').replace(/[ \t\u00a0]+/g,' ').trim();if(!text)return'';
  const END='(?:[\\s.,!~^ㅎㅋㅠㅜ🙏💚❤️♥☺😊🙇]*)$',re=(a,f)=>new RegExp(a,f||'u');
@@ -138,9 +192,9 @@ const tidy=raw=>{
    if(!ask&&full&&!/[고구]요[\s.!~^]*$/.test(p))hold+=(hold?' ':'')+c+'.';else{out.push(hold?hold+' '+c:c);hold=''}}
   if(hold)out.push(trimEnd(hold));
  }
- let list=out.flatMap(s=>{const a=s.split(/\s*,\s*/);return a.length>1&&!/[.!?]/.test(s)&&a.every(x=>x.length>1&&x.length<=14&&!/(고|며|서|면|는|은|데|도록|위해|요|다)$/.test(x))?a:[s]});
+ let list=out.flatMap(s=>{const a=s.replace(/(을|를) 위해서?$/,'').split(/\s*,\s*/);return a.length>1&&!/[.!?]/.test(s)&&a.every(x=>x.length>1&&x.length<=14&&!/(고|며|서|면|는|은|데|도록|위해|요|다)$/.test(x))?a:[s]});
  if(!list.length)list=[trimEnd(text)||text];
- return list.map(s=>s[0]==='#'?`\n[${s.slice(1)}]`:'• '+s).join('\n').trim();
+ return list.map(s=>s[0]==='#'?`\n[${s.slice(1)}]`:'• '+speak(s)).join('\n').trim();
 };
 const pcl=w=>dirty[w]?.close??(prays[w]?.close||P[w]);
 const get=(w,k)=>over[w]?.[k]??({head:`${HEAD}\n2027 말씀기도 · ${headRange(w)}`,open:M[w][0],close:M[w][1]}[k]);
