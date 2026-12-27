@@ -179,11 +179,10 @@
   .reward.win{background:var(--yellow);color:var(--navy)}
   .goal{position:relative;overflow:visible;height:14px}
   .bar .mark{position:absolute;top:-5px;width:3px;height:24px;background:var(--navy);border-radius:2px}
-  .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
-  .bdg{text-align:center;background:var(--cream);border-radius:16px;padding:12px 6px;color:var(--muted)}
+  .bdg{display:flex;align-items:center;gap:14px;margin-top:10px;background:var(--cream);border-radius:16px;padding:12px 16px;color:var(--muted)}
   .bdg .bi{font-size:28px;filter:grayscale(1);opacity:.35}
-  .bdg b{display:block;font-size:14px;font-weight:800;line-height:1.35;margin-top:6px}
-  .bdg span{display:block;font-size:12.5px;line-height:1.4;margin-top:4px}
+  .bdg b{display:block;font-size:17px;font-weight:800;line-height:1.35}
+  .bdg span{display:block;font-size:14px;line-height:1.4;margin-top:2px}
   .bdg.on{background:#fff;border:2px solid var(--navy);color:var(--navy)}
   .bdg.on .bi{filter:none;opacity:1}
   .bdg.on span{color:var(--orange);font-weight:800}
@@ -410,13 +409,11 @@ var LEVELS = [
   {min:1000, name:'슬기의 숲', icon:'🏞️'}
 ];
 function levelOf(p){ var i = 0; while (i + 1 < LEVELS.length && p >= LEVELS[i+1].min) i++; return {i:i, cur:LEVELS[i], next:LEVELS[i+1] || null}; }
-/* 책이 긴 초5·초6은 2번, 매주 1권인 초4는 3번 읽으면 '정독가' */
+/* 배지는 '정독가' 하나: 스스로 더 읽은 초등 학생만 받아요. 책이 긴 초5·초6은 2번, 매주 1권인 초4는 3번 읽으면 돼요. */
 function deepReads(s){ return s.reread.max === 1 ? 2 : 3; }
+function deepBooks(s){ return s.books.filter(function(b){ return b.reads >= deepReads(s); }).length; }
 var BADGES = [
-  {id:'full',   icon:'🏆', name:'이달의 완주',      hint:function(s){ return s.repeat ? '이번 달 책을 모두 읽기' : '한 달 과제를 모두 끝내기'; }, ok:function(s){ return s.fullMonths >= 1; }},
-  {id:'deep',   icon:'🔎', name:'정독가', hint:function(s){ return '같은 책을 ' + deepReads(s) + '번 읽기'; }, ok:function(s){ return s.bestReads >= deepReads(s); }, only:function(s){ return s.repeat; }},
-  {id:'book10', icon:'📚', name:'책벌레',           hint:'책 10권 읽기',           ok:function(s){ return s.books.length >= 10; }},
-  {id:'book30', icon:'🦉', name:'슬기로운 독서가',   hint:'책 30권 읽기',           ok:function(s){ return s.books.length >= 30; }}
+  {id:'deep', icon:'🔎', name:'정독가', ok:function(s){ return deepBooks(s) > 0; }, only:function(s){ return s.repeat; }}
 ];
 function earned(s){ return BADGES.filter(function(b){ return (!b.only || b.only(s)) && b.ok(s); }).map(function(b){ return b.id; }); }
 
@@ -654,7 +651,7 @@ function recordTab(box){
   box.appendChild(heroCard());
   box.appendChild(monthNav());
   if (S.data.tasks.length) box.appendChild(stampCard());
-  box.appendChild(badgeCard());
+  if (S.stats.repeat) box.appendChild(badgeCard());
   box.appendChild(shelfCard());
 }
 
@@ -715,17 +712,14 @@ function ring(pct){
 }
 
 function badgeCard(){
-  var s = S.stats, have = earned(s);
-  var c = el('div', {class:'card'});
-  c.appendChild(el('h2', {text: '나의 배지 ' + have.length + '개'}));
-  var g = el('div', {class:'badges'});
-  BADGES.forEach(function(b){
-    if (b.only && !b.only(s)) return;
-    var on = have.indexOf(b.id) >= 0;
-    g.appendChild(el('div', {class:'bdg' + (on ? ' on' : '')}, [el('div', {class:'bi', text: b.icon}), el('b', {text: b.name}), el('span', {text: on ? '획득!' : (typeof b.hint === 'function' ? b.hint(s) : b.hint)})]));
-  });
-  c.appendChild(g);
-  return c;
+  var s = S.stats, n = deepBooks(s), hint = '같은 책을 ' + deepReads(s) + '번 읽으면 받아요';
+  return el('div', {class:'card'}, [
+    el('h2', {text:'나의 배지'}),
+    el('div', {class:'bdg' + (n ? ' on' : '')}, [
+      el('div', {class:'bi', text:'🔎'}),
+      el('div', null, [el('b', {text:'정독가' + (n > 1 ? ' ×' + n : '')}), el('span', {text: n ? '깊이 읽은 책 ' + n + '권' : hint})])
+    ])
+  ]);
 }
 
 function shelfCard(){
