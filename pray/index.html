@@ -215,7 +215,7 @@ const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!==
 /* 카카오톡 안에서 열린 창에는 공유 기능이 없어요: 글을 복사해 두고 휴대폰의 원래 브라우저로 열어서 보내게 해요 */
 const KT=/KAKAOTALK/i.test(navigator.userAgent),PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);oldCopy(t);toast('인터넷 창으로 옮겨 갈게요. 거기서 한 번 더 눌러 주세요.');setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+'#send-'+at)},900)};
-const shareBtn=(f,at)=>el('button',{className:'pri big sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
+const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
 const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='outline:5px solid var(--blue);outline-offset:4px';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
 const fail=e=>{if(e?.code==='invalid_argument'){write=false;draw()}toast(e?.code==='invalid_argument'?'수정 권한이 없어 저장되지 않았어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')};
 
@@ -258,7 +258,7 @@ function card(w){
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
  const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
- const msg=el('p',{className:'bub',style:'margin-top:14px'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',hidden:PHONE,onclick:()=>copy(pmessage(w))});
+ const msg=el('p',{className:'bub',style:'margin-top:14px'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
  const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'보기 좋게 정리했어요. 아래 문구를 단톡방에 올려 주세요.'}),cp,shareBtn(()=>pmessage(w),()=>'pray-'+w),msg,ce,cl);
@@ -314,7 +314,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const v=formVals(),w=week,o={},o
  for(const[k]of FK)if(v[k].trim()!==get(w,k))o[k]=v[k].trim();if(old)over[w]=old;
  const b=$('form').querySelector('[type=submit]');b.disabled=true;
  try{const r=db.doc('weeks/'+w);await(Object.keys(o).length?r.set(o):r.delete());over[w]=o;closeForm();draw();toast('저장했어요.')}catch(x){b.disabled=false;fail(x)}};
-$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').hidden=PHONE;$('cp1').after(shareBtn(()=>message(week),()=>'week'));$('cclose').onclick=()=>$('cbox').hidden=true;$('cp1').onclick=()=>copy(message(week));
+$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').after(shareBtn(()=>message(week),()=>'week'));$('cclose').onclick=()=>$('cbox').hidden=true;$('cp1').onclick=()=>copy(message(week));
 $('back').onclick=()=>go(W[W.indexOf(week)-1]);$('next').onclick=()=>go(W[W.indexOf(week)+1]);$('now').onclick=()=>go(thisWeek());
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='week')go(week);else{if(view==='month')month=md(daysOf(week).find(inY))[0];if(view==='pray')pm=pmNow();history.replaceState(null,'','#'+view);draw()}});
 function go(w){if(editing&&w!==week){toast('고치는 중이에요. 먼저 저장하거나 취소해 주세요.');return draw()}
