@@ -71,7 +71,7 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 <h2 id="pmt"></h2><p class="hint" id="psub" style="margin:6px 0 0"></p><div id="psum" class="sum"></div><div id="pcards"></div>
 <div class="card" id="mbox" hidden><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
 </section>
-<button id="mgr" class="plain" hidden style="margin:0 0 50px;color:var(--sub);font-size:18px"></button></main><div id="toast" role="status" hidden></div>
+<button id="mgr" class="plain" hidden style="margin:0 0 50px;color:var(--sub);font-size:18px"></button></main><div id="cbox" role="dialog" aria-label="문구 직접 복사" hidden style="position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px"><div style="background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:560px"><p class="hint">아래 글을 길게 눌러 <b>모두 선택</b>한 뒤 <b>복사</b>를 눌러 주세요.</p><textarea id="ctext" rows="9" readonly></textarea><button id="cclose" class="plain">닫기</button></div></div><div id="toast" role="status" hidden></div>
 <script src="data.js?v=3"></script><script src="remote.js?v=3"></script>
 <script>{
 const $=i=>document.getElementById(i),WD=['월','화','수','목','금'];
@@ -100,7 +100,12 @@ const get=(w,k)=>over[w]?.[k]??({head:`${HEAD}\n2027 말씀기도 · ${range(w)}
 const message=w=>[get(w,'head'),get(w,'open'),'📖 이번 주 읽을 말씀\n'+daysOf(w).filter(inY).map(d=>`${md(d).join('/')}(${WD[(dt(d).getDay()+6)%7]}) ${read(w,d)}`).join('\n'),get(w,'close')].filter(Boolean).join('\n\n');
 const pmessage=w=>{const m=pick(w),d=md(wed(w));return[`${HEAD}\n수요 기도 · ${d[0]}월 ${d[1]}일`,m.id==='all'?'사랑하는 회원 여러분, 오늘은 온 회원이 한마음으로 함께 기도하는 날입니다.':`사랑하는 회원 여러분, 이번 주는 ${label(m)}님을 위해 함께 기도해요.`,`🙏 기도제목\n${ptx(w).trim()}`,pcl(w).trim()].filter(Boolean).join('\n\n')};
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
-const copy=async(t,node)=>{try{await navigator.clipboard.writeText(t);toast('복사했어요! 단톡방에 붙여 넣으세요.')}catch{const r=document.createRange();r.selectNodeContents(node);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('노란 글을 길게 눌러 복사해 주세요.')}};
+/* 복사: 브라우저마다 되는 방식이 달라 두 가지를 모두 시도하고, 다 막히면 글을 직접 고르는 창을 띄워요 */
+const oldCopy=t=>{const a=el('textarea',{value:t});a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok};
+const copy=async t=>{let p=null;try{p=navigator.clipboard?.writeText(t)}catch{}const a=oldCopy(t);let b=false;if(p)b=await Promise.race([p.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),1500))]);
+ if(a||b)return toast('복사했어요! 단톡방에 붙여 넣으세요.');$('cbox').hidden=false;$('ctext').value=t;$('ctext').focus();$('ctext').select()};
+const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!=='AbortError')copy(t)}};
+const shareBtn=f=>el('button',{className:'plain',textContent:'카톡으로 바로 보내기',hidden:!navigator.share,onclick:()=>share(f())});
 const fail=e=>{if(e?.code==='invalid_argument'){write=false;draw()}toast(e?.code==='invalid_argument'?'수정 권한이 없어 저장되지 않았어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')};
 
 const dayRows=w=>daysOf(w).filter(inY).map(d=>{const i=(dt(d).getDay()+6)%7,m=i===2&&pick(w);return el('div',{className:'day'+(d===today()?' now':'')},el('b',{textContent:`${md(d).join('/')} ${WD[i]}`}),el('span',{},read(w,d),...(m?[el('small',{textContent:`기도: ${label(m)}`})]:[])))});
@@ -132,10 +137,10 @@ function card(w){
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
  const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
- const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w),msg)});
+ const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
- const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'단톡방에 올릴 문구가 만들어졌어요.'}),msg,cp,ce,cl);
+ const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'단톡방에 올릴 문구가 만들어졌어요.'}),msg,cp,shareBtn(()=>pmessage(w)),ce,cl);
  const sel=el('select',{id:'ps_'+w}),l=[...members,ALL];if(!l.some(x=>x.id===m.id))l.unshift(m);sel.append(...l.map(x=>el('option',{value:x.id,textContent:label(x)})));sel.value=m.id;
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
@@ -186,7 +191,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const v=formVals(),w=week,o={},o
  for(const[k]of FK)if(v[k].trim()!==get(w,k))o[k]=v[k].trim();if(old)over[w]=old;
  const b=$('form').querySelector('[type=submit]');b.disabled=true;
  try{const r=db.doc('weeks/'+w);await(Object.keys(o).length?r.set(o):r.delete());over[w]=o;closeForm();draw();toast('저장했어요.')}catch(x){b.disabled=false;fail(x)}};
-$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').onclick=()=>copy(message(week),$('msg'));
+$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').after(shareBtn(()=>message(week)));$('cclose').onclick=()=>$('cbox').hidden=true;$('cp1').onclick=()=>copy(message(week));
 $('back').onclick=()=>go(W[W.indexOf(week)-1]);$('next').onclick=()=>go(W[W.indexOf(week)+1]);$('now').onclick=()=>go(thisWeek());
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='week')go(week);else{if(view==='month')month=md(daysOf(week).find(inY))[0];if(view==='pray')pm=pmNow();history.replaceState(null,'','#'+view);draw()}});
 function go(w){if(editing&&w!==week){toast('고치는 중이에요. 먼저 저장하거나 취소해 주세요.');return draw()}
