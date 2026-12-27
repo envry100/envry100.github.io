@@ -4,11 +4,11 @@
  * - 같은 반 친구들의 완료 여부를 서로 볼 수 있습니다.
  * - 선생님: 비밀번호를 넣으면 모든 반의 현황과 학생들이 남긴 한 줄 메모를 봅니다.
  * - 중등 2·3학년(설정 탭 '수능독해 반')은 매주 월~금 수능독해 버튼을 눌러요.
- * - 초등 4·5학년(설정 탭 '쿠폰 반')은 한 달 과제를 모두 끝내면 간식 쿠폰을 1장 받고, 선생님 화면에서 사용 처리해요.
+ * - 초등 4·5학년(설정 탭 '쿠폰 반')은 점수를 모을 때마다 간식 쿠폰을 1장 받고, 선생님 화면에서 사용 처리해요.
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-27a'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-27b'; // 서버 코드(Code.gs) 버전
 
 var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해', COUPON: '쿠폰' };
 var HEADERS = {
@@ -116,7 +116,7 @@ function getClassData(className, month) {
     if (weeks.indexOf(cw) < 0) weeks.push(cw);
     sn = { week: cw, weeks: weeks.sort(), checks: suneungChecks_(className, weeks, loadSuneung_()) };
   }
-  return { className: className, course: str_(cls[1]), repeat: str_(cls[1]) === REPEAT_COURSE, month: month, students: students, tasks: tasks, records: records, suneung: sn, rewards: getRewards_(className) };
+  return { className: className, course: str_(cls[1]), repeat: isRepeatCourse_(cls[1]), month: month, students: students, tasks: tasks, records: records, suneung: sn, rewards: getRewards_(className) };
 }
 
 /* ───────── 수능독해 (월~금 요일 버튼) ─────────
@@ -260,11 +260,7 @@ function setCheck(code, taskId, done, memo, readDelta) {
     if (normType_(task[3]) === '독서') {
       if (!done) dates = [];
       else if (!wasDone && !dates.length) dates = [todayStr];
-      else if (Number(readDelta) > 0 && dates.length < 30) {
-        var todayCount = dates.filter(function (x) { return x === todayStr; }).length;
-        if (todayCount >= READ_PER_DAY) throw new Error('이 책은 하루에 ' + READ_PER_DAY + '번까지 기록할 수 있어요. 내일 또 읽어요! 📖');
-        dates.push(todayStr);
-      }
+      else if (Number(readDelta) > 0) dates.push(todayStr);
       else if (Number(readDelta) < 0) { dates.pop(); if (!dates.length) done = false; }
     }
     if (!done) dates = [];
@@ -279,9 +275,14 @@ function setCheck(code, taskId, done, memo, readDelta) {
 
 /* ───────── 성취·포인트 ───────── */
 
-var POINT = { DONE: 10, EARLY: 5, MEMO: 5, REREAD: 3, REREAD_MAX: 5 };
-var READ_PER_DAY = 2; // 한 책을 하루에 기록할 수 있는 최대 횟수
-var REPEAT_COURSE = '초등저학년'; // 이 과정의 반은 책마다 읽은 횟수를 기록해요
+var POINT = { DONE: 10, EARLY: 5, MEMO: 5 };
+
+/** 초등 반은 책마다 읽은 횟수를 기록해요. 하루에 몇 번이든 기록할 수 있어요. */
+function isRepeatCourse_(course) { return str_(course).indexOf('초등') === 0; }
+/** 반복 독서 점수. second: 2번째 읽었을 때, more: 3번째부터 한 번마다, max: 책마다 점수를 주는 최대 횟수(버튼만 여러 번 눌러 점수를 쌓지 못하게) */
+function rereadPoints_(course) {
+  return str_(course) === '초등고학년' ? { second: 10, more: 0, max: 1 } : { second: 3, more: 3, max: 5 };
+}
 
 function readDates_(v) { return str_(v) ? str_(v).split(',').map(function (x) { return x.trim(); }).filter(String) : []; }
 function readCount_(done, v) { var n = readDates_(v).length; return done ? Math.max(1, n) : 0; }
@@ -299,36 +300,44 @@ function getMyStats(code) {
   var st = computeStats_(me.className, me.student, all);
   st.className = me.className;
   st.student = me.student;
-  st.coupon = isCouponClass_(me.className) ? couponOf_(me.className, me.student, st.fullMonths, rows_(SH.COUPON)) : null;
+  var per = couponPoints_(me.className);
+  st.coupon = per ? couponOf_(me.className, me.student, st.points, per, rows_(SH.COUPON)) : null;
   return st;
 }
 
 /* ───────── 간식 쿠폰 ─────────
- * '설정' 탭의 '쿠폰 반'에 적은 반만 보여요. 한 달 과제를 모두 끝낼 때마다 1장씩 자동으로 생겨요.
- * 쓴 쿠폰은 선생님 화면에서 표시하고, '쿠폰' 탭에 한 줄씩 저장돼요. 남은 장수 = 완주한 달 수 - 쓴 장수.
+ * '설정' 탭의 '쿠폰 반'에 적은 반만 보여요. 반이름 뒤 숫자만큼 점수를 모을 때마다 1장씩 자동으로 생겨요.
+ * 쓴 쿠폰은 선생님 화면에서 표시하고, '쿠폰' 탭에 한 줄씩 저장돼요. 쿠폰을 써도 점수와 레벨은 줄지 않아요.
  */
-var COUPON_CLASSES = '초등 4학년, 초등 5학년';
+var COUPON_CLASSES = '초등 4학년: 100, 초등 5학년: 50';
 var COUPON_USE = '쿠폰 1장을 쓰면 그날 젤리가 2개에서 5개로!';
 
-function isCouponClass_(className, list) {
-  return (list || classListSetting_('쿠폰 반', COUPON_CLASSES)).indexOf(str_(className).replace(/\s/g, '')) >= 0;
+/** 쿠폰 1장에 필요한 점수. 쿠폰을 쓰지 않는 반이면 0. (숫자를 안 적으면 100점) */
+function couponPoints_(className, list) {
+  var name = str_(className).replace(/\s/g, '');
+  var hit = (list || classListSetting_('쿠폰 반', COUPON_CLASSES))
+    .map(function (x) { return x.split(/[:：]/); })
+    .filter(function (x) { return x[0] === name; })[0];
+  return hit ? parseInt(hit[1], 10) || 100 : 0;
 }
 
-function couponOf_(className, student, earned, rows) {
+function couponOf_(className, student, points, per, rows) {
+  var earned = Math.floor(points / per);
   var used = 0, last = '';
   rows.forEach(function (r) {
     if (str_(r[1]) !== className || str_(r[2]) !== student) return;
     used += Number(r[3]) || 0;
     last = fmtDate_(r[0]);
   });
-  return { earned: earned, used: used, left: Math.max(0, earned - used), last: last };
+  return { per: per, toNext: per - points % per, used: used, left: Math.max(0, earned - used), last: last };
 }
 
 /** 선생님이 쿠폰 1장을 사용 처리(use=true)하거나 마지막 사용을 되돌려요(use=false). seenUsed는 화면에 보이던 사용 장수예요. */
 function setCoupon(pin, className, student, use, seenUsed) {
   if (!checkPin_(pin)) throw new Error('비밀번호가 맞지 않아요.');
   className = str_(className); student = str_(student);
-  if (!isCouponClass_(className)) throw new Error('쿠폰을 쓰는 반이 아니에요.');
+  var per = couponPoints_(className);
+  if (!per) throw new Error('쿠폰을 쓰는 반이 아니에요.');
   var known = rows_(SH.STUDENTS).some(function (r) { return str_(r[0]) === className && str_(r[1]) === student; });
   if (!known) throw new Error('학생을 찾을 수 없어요. 새로고침 해 주세요.');
 
@@ -342,8 +351,8 @@ function setCoupon(pin, className, student, use, seenUsed) {
       sh.getRange(1, 1, 1, HEADERS[SH.COUPON].length).setValues([HEADERS[SH.COUPON]]).setFontWeight('bold').setBackground('#FFF3D6');
       sh.setFrozenRows(1);
     }
-    var earned = computeStats_(className, student, loadAll_()).fullMonths;
-    var now = couponOf_(className, student, earned, rows_(SH.COUPON));
+    var points = computeStats_(className, student, loadAll_()).points;
+    var now = couponOf_(className, student, points, per, rows_(SH.COUPON));
     // 응답이 끊겨 다시 눌렀을 때 두 번 처리되지 않게, 화면과 시트가 다르면 최신 장수만 돌려줘요
     if (now.used !== Number(seenUsed)) return now;
     if (use) {
@@ -356,7 +365,7 @@ function setCoupon(pin, className, student, use, seenUsed) {
       }
     }
     SpreadsheetApp.flush();
-    return couponOf_(className, student, earned, rows_(SH.COUPON));
+    return couponOf_(className, student, points, per, rows_(SH.COUPON));
   } finally {
     lock.releaseLock();
   }
@@ -382,7 +391,8 @@ function computeStats_(className, student, all) {
   var thisMonth = today.slice(0, 7);
   var points = 0, early = 0, memos = 0, books = [], hwDone = 0, hwTotal = 0, doneCount = 0, totalReads = 0, bestReads = 0;
   var cls = rows_(SH.CLASSES).filter(function (r) { return str_(r[0]) === className; })[0];
-  var repeat = !!cls && str_(cls[1]) === REPEAT_COURSE;
+  var repeat = !!cls && isRepeatCourse_(cls[1]);
+  var rr = rereadPoints_(cls ? cls[1] : '');
   var months = {};
   all.tasks.filter(function (t) { return t.cls === className; })
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
@@ -402,7 +412,8 @@ function computeStats_(className, student, all) {
         books.push({ title: t.title, date: t.date, reads: r.reads });
         totalReads += r.reads;
         bestReads = Math.max(bestReads, r.reads);
-        if (repeat) points += Math.min(Math.max(r.reads - 1, 0), POINT.REREAD_MAX) * POINT.REREAD;
+        var again = Math.min(r.reads - 1, rr.max);
+        if (repeat && again > 0) points += rr.second + (again - 1) * rr.more;
       }
       else hwDone++;
     });
@@ -422,7 +433,7 @@ function computeStats_(className, student, all) {
 
   return {
     points: points, doneCount: doneCount, early: early, memos: memos,
-    books: books, hwDone: hwDone, hwTotal: hwTotal, repeat: repeat, totalReads: totalReads, bestReads: bestReads,
+    books: books, hwDone: hwDone, hwTotal: hwTotal, repeat: repeat, reread: repeat ? rr : null, totalReads: totalReads, bestReads: bestReads,
     fullMonths: full.length, longestStreak: longest, currentStreak: current
   };
 }
@@ -441,7 +452,7 @@ function getShareBase_() {
 /** 보상 문구. 쿠폰을 쓰지 않는 반(6학년·중등)에는 반 목표만 보내고 보상 문구는 보내지 않아요. */
 function getRewards_(className) {
   var get = function (k) { var r = rows_(SH.SETTINGS).filter(function (x) { return str_(x[0]) === k; })[0]; return r ? str_(r[1]) : ''; };
-  var on = isCouponClass_(className);
+  var on = couponPoints_(className) > 0;
   return {
     classGoal: Number(get('반 목표(%)')) || 0,
     personal: on ? get('개인 완주 보상') : '',
@@ -460,10 +471,10 @@ function ensureSchema_() {
   if (!set) return;
   var have = {};
   rows_(SH.SETTINGS).forEach(function (r) { have[str_(r[0])] = true; });
-  [['개인 완주 보상', '한 달 과제를 모두 끝내면 슬기 쿠폰 1장!', '내 과제를 한 달 동안 모두 끝낸 학생에게 주는 보상 (쿠폰 반 학생 화면에만 보여요)'],
+  [['개인 완주 보상', '', '한 달 과제를 모두 끝낸 학생에게 따로 주는 보상 (쿠폰 반 학생 화면에만 보여요. 비워두면 안 보여요)'],
    ['반 목표(%)', '90', '반 전체 완료율이 이 숫자를 넘으면 반 보상 (숫자만)'],
    ['반 목표 보상', '', '반 목표를 달성하면 받는 보상 (쿠폰 반 학생 화면에만 보여요. 비워두면 안 보여요)'],
-   ['쿠폰 반', COUPON_CLASSES, '간식 쿠폰을 쓰는 반 (쉼표로 구분, 반 탭의 반이름과 똑같이)'],
+   ['쿠폰 반', COUPON_CLASSES, '간식 쿠폰을 쓰는 반과 쿠폰 1장에 필요한 점수 (예: 초등 4학년: 100. 쉼표로 구분, 반 탭의 반이름과 똑같이)'],
    ['쿠폰 사용 안내', COUPON_USE, '쿠폰으로 무엇을 할 수 있는지 (쿠폰 반 학생 화면에 보여요)'],
    ['공유 링크 주소', '', 'GitHub 다리 페이지 주소 (예: https://아이디.github.io/). 넣으면 학생 링크가 이 주소로 바뀌고 카톡에 썸네일이 떠요'],
    ['수능독해 반', '중등 2학년, 중등 3학년', '월~금 수능독해 버튼이 보이는 반 (쉼표로 구분, 반 탭의 반이름과 똑같이)']
@@ -599,11 +610,13 @@ function getTeacherOverview(pin, month) {
       var d = getClassData(c.name, month);
       d.links = codes[c.name] || [];
       d.points = {};
-      d.coupons = isCouponClass_(c.name, couponList) ? {} : null;
+      var per = couponPoints_(c.name, couponList);
+      d.coupons = per ? {} : null;
+      d.couponPer = per;
       d.students.forEach(function (n) {
         var st = computeStats_(c.name, n, all);
         d.points[n] = st.points;
-        if (d.coupons) d.coupons[n] = couponOf_(c.name, n, st.fullMonths, couponRows);
+        if (d.coupons) d.coupons[n] = couponOf_(c.name, n, st.points, per, couponRows);
       });
       return d;
     })
