@@ -110,7 +110,7 @@
   .cells.big{--c:44px}
   .cells.big+.cells.big{margin-top:6px}
   .o{position:absolute;inset:7%;width:86%;height:86%;fill:none;stroke:var(--pen);stroke-width:3;stroke-linecap:round;overflow:visible}
-  .stamp .o,.snday .o,.bi .o{stroke-width:2}
+  .stamp .o,.snday .o{stroke-width:2}
   .o.draw path{stroke-dasharray:1;animation:pen .45s cubic-bezier(.77,0,.175,1) both}
   @keyframes pen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 
@@ -127,10 +127,16 @@
   .minus{min-width:52px;min-height:44px;padding:0 14px;background:#fff;border:1px solid var(--grid);font-size:16px;font-weight:700;color:var(--main)}
   .minus.wide{font-size:15px}
   .days{font-size:14px;color:var(--sub);margin:0 0 14px}
-  .memo{display:flex;gap:8px;margin-top:12px}
-  .memo input{flex:1;min-width:0;font-size:16px;min-height:50px;padding:10px 12px;border:1px solid var(--grid);border-radius:6px;background:#fff;color:var(--ink)}
+  .memo{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+  .memo textarea{flex:1;min-width:0;font:inherit;line-height:1.5;min-height:50px;padding:12px;border:1px solid var(--grid);border-radius:6px;background:#fff;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;resize:none;overflow:hidden;display:block}
+  .memo.has textarea{flex:1 0 100%}
+  .memo textarea:focus-visible,.pin input:focus-visible{outline:2px solid var(--main);outline-offset:0}
+  .memo textarea:disabled{background:#EDF0F7;border-color:var(--line);color:var(--sub);-webkit-text-fill-color:var(--sub);opacity:1}
   ::placeholder{color:var(--muted);opacity:1}
   .memo button{min-height:50px;font-size:16px;font-weight:700;padding:0 16px;background:var(--tint);color:var(--main)}
+  .memo.has button{min-width:84px}
+  .memo button.save:not(:disabled){background:var(--main);color:#fff}
+  .memo button:disabled{background:#EDF0F7;color:var(--muted)}
   .saved{font-size:14px;color:var(--main);margin-top:4px}
   .saved:empty{display:none}
 
@@ -203,11 +209,11 @@
   .goal{height:10px}
   .bar .mark{position:absolute;top:-5px;width:2px;height:20px;background:var(--pen)}
   .bdg{display:flex;align-items:center;gap:14px;margin-top:14px;color:var(--sub)}
-  .bdg .bi{position:relative;width:58px;height:58px;border:1px solid var(--grid);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-  .bdg .bi .ic{width:28px;height:28px}
+  .medal{display:block;width:96px;height:112px;flex:0 0 auto}
+  .bdg:not(.on) .medal{filter:grayscale(1);opacity:.45}
+  .toast .medal{margin:2px auto 8px}
   .bdg b{display:block;font-size:17px;font-weight:800;line-height:1.35;color:var(--ink)}
   .bdg span{display:block;font-size:15px;line-height:1.4}
-  .bdg.on .bi{color:var(--main)}
   .shelf{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;padding:16px 0 0;min-height:206px;border-bottom:6px solid var(--main)}
   .spine{flex:0 0 auto;border-radius:2px 2px 0 0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0 8px}
   .spine span{writing-mode:vertical-rl;font-family:var(--book);font-size:14px;font-weight:600;letter-spacing:-.14em;max-height:142px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -664,18 +670,37 @@ function actionCard(t){
     ]));
   }
 
-  var memoInput = el('input', {type:'text', maxlength:'200', placeholder: hw ? '어려웠던 문제나 질문 (+5점)' : '감상평 남기기 (+5점)'});
-  memoInput.value = memoOf(t.id, S.me);
-  var saved = el('div', {class:'saved'});
-  c.appendChild(el('div', {class:'memo'}, [memoInput, el('button', {text:'남기기', onclick: function(){
-    var btn = this, had = !!memoOf(t.id, S.me); btn.disabled = true; saved.textContent = '저장 중…';
-    call('setCheck', S.code, t.id, true, memoInput.value).then(function(st){
-      S.data.records[t.id][S.me].memo = memoInput.value; btn.disabled = false;
-      afterStats(st, !had && memoInput.value ? (hw ? '+5점  생각을 남겼어요' : '+5점  감상평을 남겼어요') : '선생님께 전달됐어요');
-    }).catch(function(e){ saved.textContent = errMsg(e); btn.disabled = false; });
-  }})]));
-  c.appendChild(saved);
+  c.appendChild(memoBox(t, hw));
   return c;
+}
+
+/* 감상평: 저장하면 잠기고, '수정'을 누르면 다시 쓸 수 있어요. 쓰던 글은 화면이 새로 그려져도 남아요. */
+function memoBox(t, hw){
+  var old = memoOf(t.id, S.me), drafts = S.drafts = S.drafts || {};
+  var editing = !old || drafts[t.id] !== undefined;
+  var ta = el('textarea', {rows:'1', maxlength:'200', 'aria-label': hw ? '한 줄 메모' : '감상평', placeholder: hw ? '어려웠던 문제나 질문 (+5점)' : '감상평 남기기 (+5점)'});
+  ta.value = drafts[t.id] !== undefined ? drafts[t.id] : old;
+  ta.disabled = !editing;
+  var fit = function(){ ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+  var note = el('div', {class:'saved', role:'status'});
+  var edit = old ? el('button', {text:'수정', onclick: function(){
+    drafts[t.id] = old; ta.disabled = false; edit.disabled = true; save.disabled = false;
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  }}) : null;
+  if (edit) edit.disabled = editing;
+  var save = el('button', {class: old ? 'save' : '', text: old ? '저장' : '남기기', onclick: function(){
+    var v = ta.value.replace(/\s+/g, ' ').trim();
+    if (!v && !old){ ta.focus(); return; }
+    save.disabled = true; ta.disabled = true; note.textContent = '저장 중…';
+    call('setCheck', S.code, t.id, true, v).then(function(st){
+      S.data.records[t.id][S.me].memo = v; delete drafts[t.id];
+      afterStats(st, !old && v ? (hw ? '+5점  생각을 남겼어요' : '+5점  감상평을 남겼어요') : '선생님께 전달됐어요');
+    }).catch(function(e){ note.textContent = errMsg(e); save.disabled = false; ta.disabled = false; });
+  }});
+  save.disabled = !editing;
+  ta.addEventListener('input', function(){ drafts[t.id] = ta.value; fit(); });
+  setTimeout(fit, 0);
+  return el('div', null, [el('div', {class:'memo' + (old ? ' has' : '')}, [ta, edit, save]), note]);
 }
 
 /* 우리 반 현황판: 같은 반 친구들이 이 과제를 몇 번 읽었는지 / 했는지 */
@@ -787,12 +812,27 @@ function stampCard(){
   return c;
 }
 
+/* 정독가 배지 그림: 금색 메달 속 펼친 책과 돋보기 */
+function medal(){
+  var d = document.createElement('div');
+  d.innerHTML = '<svg class="medal" viewBox="0 0 96 112" role="img" aria-label="정독가 배지">' +
+    '<path d="M27 68 15 105l13-4 8 10 12-34z" fill="#D5311F"/><path d="M69 68l12 37-13-4-8 10-12-34z" fill="#B32516"/>' +
+    '<circle cx="48" cy="46" r="38" fill="none" stroke="#E9AE12" stroke-width="13" stroke-linecap="round" pathLength="20" stroke-dasharray="0.001 1"/>' +
+    '<circle cx="48" cy="46" r="39" fill="#FFD43B"/><circle cx="48" cy="46" r="32.5" fill="#E9AE12"/><circle cx="48" cy="46" r="30.5" fill="#2148B5"/>' +
+    '<path d="M48 35c-6-4-14-5-22-4v27c8-1 16 0 22 4 6-4 14-5 22-4V31c-8-1-16 0-22 4z" fill="#fff"/>' +
+    '<path d="M48 35v27" stroke="#9DB2DF" stroke-width="2"/><path d="M31 38c4 0 8 .6 12 2M31 44c4 0 8 .6 12 2M31 50c4 0 8 .6 12 2" fill="none" stroke="#9DB2DF" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<path d="M67 59l10 10" stroke="#161C2B" stroke-width="7.5" stroke-linecap="round"/>' +
+    '<circle cx="59" cy="50" r="12" fill="#DDF0FA" stroke="#161C2B" stroke-width="4"/>' +
+    '<path d="M53.5 47.500c4-1.200 7-1.200 11 0M53.500 53c4-1.200 7-1.200 11 0" fill="none" stroke="#2148B5" stroke-width="2.600" stroke-linecap="round"/>' +
+    '</svg>';
+  return d.firstChild;
+}
 function badgeCard(){
   var s = S.stats, n = deepBooks(s), hint = '같은 책을 ' + deepReads(s) + '번 읽으면 받아요';
   return el('div', {class:'card'}, [
     el('h2', {text:'나의 배지'}),
     el('div', {class:'bdg' + (n ? ' on' : '')}, [
-      el('div', {class:'bi'}, [icon('search'), n ? circle(1) : null]),
+      medal(),
       el('div', null, [el('b', {text:'정독가' + (n > 1 ? ' ×' + n : '')}), el('span', {text: n ? '깊이 읽은 책 ' + n + '권' : hint})])
     ])
   ]);
@@ -954,12 +994,12 @@ function afterStats(st, msg, allDone){
   if (lvUp){ var lv = levelOf(st.points).cur; lines.push('레벨 업! ' + lv.name); }
   newB.forEach(function(id){ var b = BADGES.filter(function(x){ return x.id === id; })[0]; lines.push('새 배지 ' + b.name); });
   if (msg) lines.unshift(msg);
-  if (lines.length) toast(lines);
+  if (lines.length) toast(lines, newB.length ? medal() : null);
   if (allDone || newCoupon || lvUp || newB.length) confetti(70);
 }
-function toast(lines){
+function toast(lines, pic){
   var old = document.querySelector('.toast'); if (old) old.remove();
-  var t = el('div', {class:'toast', role:'status'}); lines.forEach(function(l, i){ t.appendChild(el(i ? 'div' : 'b', {text: l})); });
+  var t = el('div', {class:'toast', role:'status'}); if (pic) t.appendChild(pic); lines.forEach(function(l, i){ t.appendChild(el(i ? 'div' : 'b', {text: l})); });
   document.body.appendChild(t);
   setTimeout(function(){ t.classList.add('out'); }, 2600);
   setTimeout(function(){ t.remove(); }, 3100);
