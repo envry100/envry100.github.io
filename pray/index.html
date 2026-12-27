@@ -208,7 +208,11 @@ const oldCopy=t=>{const a=el('textarea',{value:t});a.style.cssText='position:fix
 const copy=async t=>{let p=null;try{p=navigator.clipboard?.writeText(t)}catch{}const a=oldCopy(t);let b=false;if(p)b=await Promise.race([p.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),1500))]);
  if(a||b)return toast('복사했어요! 단톡방에 붙여 넣으세요.');$('cbox').hidden=false;$('ctext').value=t;$('ctext').focus();$('ctext').select()};
 const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!=='AbortError')copy(t)}};
-const shareBtn=f=>el('button',{className:'plain',textContent:'카톡으로 바로 보내기',hidden:!navigator.share,onclick:()=>share(f())});
+/* 카카오톡 안에서 열린 창에는 공유 기능이 없어요: 글을 복사해 두고 휴대폰의 원래 브라우저로 열어서 보내게 해요 */
+const KT=/KAKAOTALK/i.test(navigator.userAgent),PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);oldCopy(t);toast('인터넷 창으로 옮겨 갈게요. 거기서 한 번 더 눌러 주세요.');setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+'#send-'+at)},900)};
+const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!navigator.share&&!PHONE,onclick:()=>send(f(),at())});
+const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='border-color:var(--blue);border-width:4px;font-weight:700';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
 const fail=e=>{if(e?.code==='invalid_argument'){write=false;draw()}toast(e?.code==='invalid_argument'?'수정 권한이 없어 저장되지 않았어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')};
 
 const dayRows=w=>daysOf(w).filter(inY).map(d=>{const i=(dt(d).getDay()+6)%7,m=i===2&&pick(w);return el('div',{className:'day'+(d===today()?' now':'')},el('b',{textContent:`${md(d).join('/')} ${WD[i]}`}),el('span',{},read(w,d).replace(/(\d)-(\d)/g,'$1~$2'),...(m?[el('small',{textContent:`기도: ${label(m)}`})]:[])))});
@@ -242,7 +246,7 @@ function drawPray(){
  if(!ws.includes(sel))sel=ws.find(w=>wed(w)>=today())||ws[0];
  const key=JSON.stringify([pm,write,mgr,members,ws.map(w=>{const m=pick(w);return w+m.id+label(m)})]);
  if(key!==pKey){if(/TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('pcards').contains(document.activeElement)&&ws.every(w=>cards[w]))return;pKey=key;$('pcards').replaceChildren(...ws.map(card))}
- ws.forEach(w=>{cards[w].sync();cards[w].box.hidden=w!==sel});drawSum();
+ ws.forEach(w=>{cards[w].sync();cards[w].box.hidden=w!==sel});drawSum();if(sent==='pray'&&view==='pray'){sent='';point()}
 }
 function card(w){
  const m=pick(w),d=md(wed(w)),c=cards[w]={};
@@ -254,7 +258,7 @@ function card(w){
  const msg=el('p',{className:'bub',style:'margin-top:14px'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
- const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'보기 좋게 정리했어요. 아래 문구를 단톡방에 올려 주세요.'}),cp,shareBtn(()=>pmessage(w)),msg,ce,cl);
+ const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'보기 좋게 정리했어요. 아래 문구를 단톡방에 올려 주세요.'}),cp,shareBtn(()=>pmessage(w),()=>'pray-'+w),msg,ce,cl);
  const sel=el('select',{id:'ps_'+w}),l=[...members,ALL];if(!l.some(x=>x.id===m.id))l.unshift(m);sel.append(...l.map(x=>el('option',{value:x.id,textContent:label(x)})));sel.value=m.id;
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
@@ -307,16 +311,17 @@ $('form').onsubmit=async e=>{e.preventDefault();const v=formVals(),w=week,o={},o
  for(const[k]of FK)if(v[k].trim()!==get(w,k))o[k]=v[k].trim();if(old)over[w]=old;
  const b=$('form').querySelector('[type=submit]');b.disabled=true;
  try{const r=db.doc('weeks/'+w);await(Object.keys(o).length?r.set(o):r.delete());over[w]=o;closeForm();draw();toast('저장했어요.')}catch(x){b.disabled=false;fail(x)}};
-$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').after(shareBtn(()=>message(week)));$('cclose').onclick=()=>$('cbox').hidden=true;$('cp1').onclick=()=>copy(message(week));
+$('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').after(shareBtn(()=>message(week),()=>'week'));$('cclose').onclick=()=>$('cbox').hidden=true;$('cp1').onclick=()=>copy(message(week));
 $('back').onclick=()=>go(W[W.indexOf(week)-1]);$('next').onclick=()=>go(W[W.indexOf(week)+1]);$('now').onclick=()=>go(thisWeek());
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='week')go(week);else{if(view==='month')month=md(daysOf(week).find(inY))[0];if(view==='pray')pm=pmNow();history.replaceState(null,'','#'+view);draw()}});
 function go(w){if(editing&&w!==week){toast('고치는 중이에요. 먼저 저장하거나 취소해 주세요.');return draw()}
  week=w;try{history.replaceState(null,'',mgr?'#w-'+w:location.pathname+location.search)}catch{}draw()}
 const pmNow=()=>pmOf(PW.find(w=>wed(w)>=today())||PW[PW.length-1]);
-function route(){const h=location.hash.slice(1);if(h==='month'||h==='pray'){view=h;pm=pmNow();return draw()}view='week';go(mgr&&h.startsWith('w-')&&W.includes(h.slice(2))?h.slice(2):thisWeek())}
+let sent='';
+function route(){let h=location.hash.slice(1);if(h.startsWith('send-')){sent=h.slice(5,9);if(sent==='pray'){sel=h.slice(10);h='pray'}else h=''}if(h==='month'||h==='pray'){view=h;pm=pmNow();return draw()}view='week';go(mgr&&h.startsWith('w-')&&W.includes(h.slice(2))?h.slice(2):thisWeek())}
 addEventListener('hashchange',route);let day0=today();const roll=()=>{if(day0!==today()&&!mgr&&!editing){day0=today();sel=null;draw()}};addEventListener('visibilitychange',roll);setInterval(roll,60000);
 const hot=window.claude?.hot;hot?.snapshot(()=>({week,month,pm,view,form:editing?formVals():null,dirty:{...dirty}}));
-const start=s=>{week=thisWeek();month=md(daysOf(week).find(inY))[0];if(s?.week&&W.includes(s.week)){for(const k in s.dirty||{})if(typeof s.dirty[k]==='object')dirty[k]=s.dirty[k];view=$('v-'+s.view)?s.view:'week';week=s.week;month=s.month;pm=s.pm||pmNow();draw();if(s.form)openForm(s.form)}else route();boot()};
+const start=s=>{setTimeout(()=>{if(sent==='week'){sent='';point()}},300);week=thisWeek();month=md(daysOf(week).find(inY))[0];if(s?.week&&W.includes(s.week)){for(const k in s.dirty||{})if(typeof s.dirty[k]==='object')dirty[k]=s.dirty[k];view=$('v-'+s.view)?s.view:'week';week=s.week;month=s.month;pm=s.pm||pmNow();draw();if(s.form)openForm(s.form)}else route();boot()};
 async function boot(){
  const st=t=>{$('state').textContent=t;$('state').hidden=!t};
  const slow=setTimeout(()=>st('아직 연결되지 않아 처음 내용을 보여 드려요.'),10000);
