@@ -42,15 +42,17 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 .who{font-size:24px;font-weight:700;margin:0 0 10px}.who span{color:var(--blue)}
 .f{display:block;font-weight:500;margin-bottom:14px}.f>*{margin-top:4px;font-weight:400}
 #form{background:var(--soft);border-radius:14px;padding:18px 16px;margin-top:14px}
+.tod{border:3px solid var(--green);border-radius:16px;padding:16px 18px;margin-bottom:16px}.tod b{display:block;font-size:19px;color:var(--blue)}.tod strong{display:block;font:400 32px/1.25 "Do Hyeon","IBM Plex Sans KR",sans-serif}.tod span{font-size:18px;color:var(--sub)}.wedgo{border:3px dashed var(--blue);color:var(--blue);margin-bottom:16px}.card.pc{margin-top:0;padding-top:0;border:0}
 </style>
 <header><div class="in"><h1>2027 말씀기도 공지</h1><p>예수님의사람들교회 여선교회</p>
 <nav role="tablist" aria-label="보기"><button role="tab" id="t-week" data-v="week">말씀</button><button role="tab" id="t-pray" data-v="pray">기도</button><button role="tab" id="t-month" data-v="month">월별 표</button></nav></div></header>
 <main class="in">
 <p id="state" role="status">불러오는 중이에요. 잠시만 기다려 주세요.</p>
 <section id="v-week">
-<div class="wn"><button id="back">◀ 이전 주</button><button id="next">다음 주 ▶</button><button id="now">이번 주로 돌아가기</button></div>
+<div id="today" class="tod"></div><button id="wedgo" class="big wedgo" hidden>오늘 기도 문구 보내기 ▶</button>
+<div class="wn" id="wnav"><button id="back">◀ 이전 주</button><button id="next">다음 주 ▶</button><button id="now">이번 주로 돌아가기</button></div>
 <h2 id="wt"></h2><div id="days" class="days"></div><div id="notes"></div>
-<div class="card"><h2>단톡방 공지</h2><p id="msg" class="bub"></p><button class="pri big" id="cp1">공지 복사하기</button><button class="plain" id="edit" hidden>말씀·문구 고치기</button><form id="form" hidden></form></div>
+<div class="card"><h2 id="nt">이번 주 공지</h2><button class="pri big" id="cp1">공지 복사하기</button><p id="msg" class="bub" style="margin-top:14px"></p><button class="plain" id="edit" hidden>말씀·문구 고치기</button><form id="form" hidden></form></div>
 </section>
 <style>
 .months{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:26px}.months button{padding:6px}.months button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
@@ -62,14 +64,13 @@ h2{font-size:32px}.card{margin-top:34px;padding-top:24px;border-top:3px solid va
 #toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:16px;max-width:92vw;width:max-content;font-weight:500;z-index:9;text-align:center}
 </style>
 <style>
-.sum{border:2px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0 0}.sum button{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:12px 14px}.sum button:first-child{border-top:0}
+#psum h3{margin:18px 0 8px}.sum button[aria-pressed=true]{background:var(--soft)}.sum{border:2px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0 0}.sum button{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:12px 14px}.sum button:first-child{border-top:0}
 .sum b{font:400 23px "Do Hyeon","IBM Plex Sans KR",sans-serif;color:var(--link)}.sum strong{font-size:21px}.sum i{font-style:normal;font-size:17px;padding:3px 10px;border-radius:20px;border:2px dashed var(--blue);color:var(--blue)}.sum i.ok{border:2px solid var(--green);background:var(--green);color:#fff}
 .pc label{display:block}.pc .show{margin-top:18px}
 </style>
 <section id="v-pray" hidden>
 <div class="wn"><button id="pb">◀ 이전 달</button><button id="pn">다음 달 ▶</button></div>
-<h2 id="pmt"></h2><p class="hint" id="psub" style="margin:6px 0 0"></p><div id="psum" class="sum"></div><div id="pcards"></div>
-<div class="card" id="mbox" hidden><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
+<div id="pcards"></div><div class="card" id="plist"><h2>기도 차례</h2><p class="hint" id="psub"></p><div id="psum"></div></div><div class="card" id="mbox" hidden><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
 </section>
 <button id="mgr" class="plain" hidden style="margin:0 0 50px;color:var(--sub);font-size:18px"></button></main><div id="cbox" role="dialog" aria-label="문구 직접 복사" hidden style="position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px"><div style="background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:560px"><p class="hint">아래 글을 길게 눌러 <b>모두 선택</b>한 뒤 <b>복사</b>를 눌러 주세요.</p><textarea id="ctext" rows="9" readonly></textarea><button id="cclose" class="plain">닫기</button></div></div><div id="toast" role="status" hidden></div>
 <script src="data.js?v=3"></script><script src="remote.js?v=3"></script>
@@ -118,23 +119,34 @@ const dayRows=w=>daysOf(w).filter(inY).map(d=>{const i=(dt(d).getDay()+6)%7,m=i=
 const thisWeek=()=>{const n=today();return W.find(x=>add(x,4)>=n)||W[W.length-1]};
 const weeksIn=m=>W.filter(w=>daysOf(w).some(d=>inY(d)&&md(d)[0]===m));
 function drawWeek(){
- const i=W.indexOf(week);$('back').disabled=i<1;$('next').disabled=i>W.length-2;$('now').hidden=week===thisWeek();
+ const i=W.indexOf(week);$('wnav').hidden=$('wt').hidden=$('days').hidden=!mgr;
+ const n=today(),d=daysOf(week).find(x=>inY(x)&&x>=n)||daysOf(week).filter(inY).pop(),now=d===n;
+ $('today').hidden=week!==thisWeek();$('today').replaceChildren(el('b',{textContent:now?`오늘 ${headDay(d)}`:d>n?`다음 읽을 날 ${headDay(d)}`:headDay(d)}),el('strong',{textContent:amount(read(week,d)).replace(/ \(.*/,'')}),el('span',{textContent:(amount(read(week,d)).match(/\((.*)\)/)||['',''])[1]}));
+ $('wedgo').hidden=!(now&&d===wed(week));$('nt').textContent=week===thisWeek()&&daysOf(week)[0]<=n?'이번 주 공지':`${range(week)} 공지`;
+ $('back').disabled=i<1;$('next').disabled=i>W.length-2;$('now').hidden=week===thisWeek();
  $('wt').textContent=range(week);$('days').replaceChildren(...dayRows(week));
  $('notes').replaceChildren(...(write&&mgr?daysOf(week).filter(d=>N[d]&&!over[week]?.days?.[d]):[]).map(d=>el('p',{className:'note',textContent:`${md(d).join('/')} 확인 필요: ${N[d]}`})));
  $('msg').textContent=message(week);$('edit').hidden=!write||!mgr||!ready||editing;
 }
 let pKey='';const cards={};
+let sel=null,ws=[],sKey='';
+/* 지나간 수요일은 숨기고, 이달 차례가 한 분 이하로 남으면 다음 달도 함께 보여요. 담당자 메뉴를 켜면 모든 달을 볼 수 있어요 */
+function turns(){if(mgr)return PW.filter(w=>pmOf(w)===pm);const n=today(),m=pmNow(),a=PW.filter(w=>pmOf(w)===m&&wed(w)>=n);return a.length<2?[...a,...PW.filter(w=>pmOf(w)===m+1)]:a}
+function drawSum(){
+ const k=JSON.stringify([sel,ws.map(w=>[w,label(pick(w)),!!ptx(w).trim()])]);if(k===sKey)return;sKey=k;
+ $('psum').replaceChildren(...[...new Set(ws.map(pmOf))].flatMap(m=>[el('h3',{textContent:m+'월'}),el('div',{className:'sum'},...ws.filter(w=>pmOf(w)===m).map(w=>{const has=!!ptx(w).trim(),b=el('button',{onclick(){sel=w;drawPray();$('pcards').scrollIntoView({block:'start'})}},el('b',{textContent:md(wed(w)).join('/')}),el('strong',{textContent:label(pick(w))}),el('i',{className:has?'ok':'',textContent:has?'받았어요':'아직'}));b.setAttribute('aria-pressed',w===sel);return b}))]));
+}
 function drawPray(){
- $('pb').disabled=pm<2;$('pn').disabled=pm>11;$('pmt').textContent=`${pm}월 기도제목`;
- const ok=mready&&pready&&members.length>0,ws=PW.filter(w=>pmOf(w)===pm);
+ $('pb').parentElement.hidden=!mgr;$('pb').disabled=pm<2;$('pn').disabled=pm>11;
+ const ok=mready&&pready&&members.length>0;ws=turns();
  $('psum').hidden=$('pcards').hidden=!ok;$('mbox').hidden=!ok||!write||!mgr;
- $('psub').textContent=ok?(write?'이번 달 기도할 분이에요. 이름을 누르면 기도제목을 적을 수 있어요.':'이번 달에 함께 기도할 분이에요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
- $('pb').parentElement.hidden=!ok;
+ $('psub').textContent=ok?(write?'이름을 누르면 그분의 기도제목을 적을 수 있어요.':'함께 기도할 순서예요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
  if(!ok)return;
- $('psum').replaceChildren(...ws.map(w=>{const has=!!ptx(w).trim();return el('button',{onclick(){const c=cards[w];c.box.scrollIntoView({block:'start'});if(write)c.t.focus({preventScroll:true})}},el('b',{textContent:md(wed(w)).join('/')}),el('strong',{textContent:label(pick(w))}),el('i',{className:has?'ok':'',textContent:has?'받았어요':'아직'}))}));
- const key=JSON.stringify([pm,write,mgr,members,ws.map(w=>{const m=pick(w);return m.id+label(m)})]);
- if(key!==pKey){if(pKey.startsWith('['+pm+',')&&/TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('pcards').contains(document.activeElement))return;pKey=key;$('pcards').replaceChildren(...ws.map(card))}
- ws.forEach(w=>cards[w].sync());
+ if(!ws.length)$('psub').textContent='올해 기도 차례를 모두 마쳤어요. 감사합니다.';
+ if(!ws.includes(sel))sel=ws.find(w=>wed(w)>=today())||ws[0];
+ const key=JSON.stringify([pm,write,mgr,members,ws.map(w=>{const m=pick(w);return w+m.id+label(m)})]);
+ if(key!==pKey){if(/TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('pcards').contains(document.activeElement)&&ws.every(w=>cards[w]))return;pKey=key;$('pcards').replaceChildren(...ws.map(card))}
+ ws.forEach(w=>{cards[w].sync();cards[w].box.hidden=w!==sel});drawSum();
 }
 function card(w){
  const m=pick(w),d=md(wed(w)),c=cards[w]={};
@@ -143,17 +155,17 @@ function card(w){
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
  const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
- const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
+ const msg=el('p',{className:'bub',style:'margin-top:14px'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
- const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'단톡방에 올릴 문구가 만들어졌어요.'}),msg,cp,shareBtn(()=>pmessage(w)),ce,cl);
+ const show=el('div',{className:'show'},el('p',{className:'hint',textContent:'단톡방에 올릴 문구가 만들어졌어요.'}),cp,shareBtn(()=>pmessage(w)),msg,ce,cl);
  const sel=el('select',{id:'ps_'+w}),l=[...members,ALL];if(!l.some(x=>x.id===m.id))l.unshift(m);sel.append(...l.map(x=>el('option',{value:x.id,textContent:label(x)})));sel.value=m.id;
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
  const ch=el('button',{className:'plain',textContent:'다른 분으로 바꾸기',hidden:!write||!mgr,onclick(){sl.hidden=!sl.hidden}});
- c.peek=()=>{show.hidden=!ptx(w).trim();msg.textContent=pmessage(w)};
+ c.peek=()=>{show.hidden=!ptx(w).trim();msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
  c.sync=()=>{if(t!==document.activeElement)t.value=ptx(w);if(ct!==document.activeElement)ct.value=pcl(w);c.peek()};
- return c.box=el('div',{className:'card pc'},el('h2',{textContent:`${d[0]}월 ${d[1]}일 수요일`}),el('p',{className:'who'},el('span',{textContent:label(m)})),t,save,show,ch,sl);
+ return c.box=el('div',{className:'card pc'},el('p',{className:'hint',style:'margin:0;color:var(--blue);font-weight:700',textContent:wed(w)===today()?'오늘 함께 기도할 분':wed(w)>=today()&&add(w,0)<=today()?'이번 주 함께 기도할 분':'함께 기도할 분'}),el('h2',{textContent:`${d[0]}월 ${d[1]}일 수요일`}),el('p',{className:'who'},el('span',{textContent:label(m)})),t,save,show,ch,sl);
 }
 async function savePray(w,say){
  if(say){want[w]=1;toast('저장하고 있어요.')}if(busy[w]){busy[w]=2;return}const c=dirty[w];if(!db||!c){if(want[w]&&db){delete want[w];toast('저장했어요.')}return}
@@ -161,7 +173,7 @@ async function savePray(w,say){
  try{const r=db.doc('prayers/'+w);await(!o.text.trim()&&!o.close&&auto(w)?.id===m.id?r.delete():r.set(o));ok=true;prays[w]=o;if(dirty[w]===c)delete dirty[w];if(want[w]&&!dirty[w]){delete want[w];toast('저장했어요.')}}catch(e){delete want[w];fail(e)}
  const again=busy[w]===2;delete busy[w];if(ok&&again)savePray(w);
 }
-$('pb').onclick=()=>{pm--;drawPray()};$('pn').onclick=()=>{pm++;drawPray()};
+$('pb').onclick=()=>{pm--;drawPray()};$('pn').onclick=()=>{pm++;drawPray()};$('wedgo').onclick=()=>{view='pray';sel=null;history.replaceState(null,'','#pray');draw();scrollTo(0,0)};
 function drawMonth(){
  $('mbar').replaceChildren(...Array.from({length:12},(_,i)=>{const b=el('button',{textContent:i+1+'월',onclick(){month=i+1;drawMonth()}});b.setAttribute('aria-pressed',month===i+1);return b}));
  $('mlist').replaceChildren(...weeksIn(month).map(w=>el('div',{className:'wk'},el('h3',{textContent:range(w)}),el('div',{className:'days'},...dayRows(w)),el('button',{textContent:'이 주 말씀 보기',onclick(){view='week';go(w);scrollTo(0,0)}}))));
@@ -181,6 +193,8 @@ $('madd').onclick=async()=>{const r=db.collection('members').doc();try{await r.s
 $('mgr').onclick=()=>{if(editing)return toast('고치는 중이에요. 먼저 저장하거나 취소해 주세요.');mgr=!mgr;try{localStorage.setItem('pray_mgr',mgr?'1':'')}catch{}draw();toast(mgr?'고치기 버튼이 보여요.':'고치기 버튼을 숨겼어요.')};
 function draw(){
  $('mgr').hidden=!write;$('mgr').textContent=mgr?'공지 담당자 메뉴 끄기':'공지 담당자 메뉴 켜기';
+ if(!mgr){if(view==='month')view='week';if(!editing)week=thisWeek()}
+ $('t-month').hidden=!mgr;$('t-month').parentElement.style.gridTemplateColumns=mgr?'':'1fr 1fr';
  for(const v of['week','pray','month']){$('v-'+v).hidden=v!==view;$('t-'+v).setAttribute('aria-selected',v===view)}
  drawWeek();drawPray();if(view==='month')drawMonth();drawMembers();
 }
@@ -201,10 +215,10 @@ $('edit').onclick=()=>{openForm();$('form').scrollIntoView()};$('cp1').after(sha
 $('back').onclick=()=>go(W[W.indexOf(week)-1]);$('next').onclick=()=>go(W[W.indexOf(week)+1]);$('now').onclick=()=>go(thisWeek());
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='week')go(week);else{if(view==='month')month=md(daysOf(week).find(inY))[0];if(view==='pray')pm=pmNow();history.replaceState(null,'','#'+view);draw()}});
 function go(w){if(editing&&w!==week){toast('고치는 중이에요. 먼저 저장하거나 취소해 주세요.');return draw()}
- week=w;try{history.replaceState(null,'','#w-'+w)}catch{}draw()}
+ week=w;try{history.replaceState(null,'',mgr?'#w-'+w:location.pathname+location.search)}catch{}draw()}
 const pmNow=()=>pmOf(PW.find(w=>wed(w)>=today())||PW[PW.length-1]);
-function route(){const h=location.hash.slice(1);if(h==='month'||h==='pray'){view=h;pm=pmNow();return draw()}view='week';go(h.startsWith('w-')&&W.includes(h.slice(2))?h.slice(2):thisWeek())}
-addEventListener('hashchange',route);
+function route(){const h=location.hash.slice(1);if(h==='month'||h==='pray'){view=h;pm=pmNow();return draw()}view='week';go(mgr&&h.startsWith('w-')&&W.includes(h.slice(2))?h.slice(2):thisWeek())}
+addEventListener('hashchange',route);let day0=today();const roll=()=>{if(day0!==today()&&!mgr&&!editing){day0=today();sel=null;draw()}};addEventListener('visibilitychange',roll);setInterval(roll,60000);
 const hot=window.claude?.hot;hot?.snapshot(()=>({week,month,pm,view,form:editing?formVals():null,dirty:{...dirty}}));
 const start=s=>{week=thisWeek();month=md(daysOf(week).find(inY))[0];if(s?.week&&W.includes(s.week)){for(const k in s.dirty||{})if(typeof s.dirty[k]==='object')dirty[k]=s.dirty[k];view=$('v-'+s.view)?s.view:'week';week=s.week;month=s.month;pm=s.pm||pmNow();draw();if(s.form)openForm(s.form)}else route();boot()};
 async function boot(){
