@@ -210,12 +210,12 @@ function draw(){
  if(w&&n!==w&&typed)return;
  if(!n){w=null;return say(label(me)+'님','올해 기도 차례를 모두 마쳤어요. 함께해 주셔서 감사합니다.')}
  if(n!==w){w=n;typed=false;const k=kept();if(k&&k!==saved()){$('tx').value=k;typed=true}}
- const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('info').innerHTML=`<b>기도제목을 미리 받고 있어요.</b><br>적고 저장해 주시면, <b>${d[0]}월 ${d[1]}일 수요일</b>에 말씀기도팀이 단톡방에 공유할 예정이에요.<br><b>기도일 당일 새벽 5시까지</b>는 고치실 수 있어요.`;if(closed(w))$('info').innerHTML=saved()?'<b>적어 주셔서 감사합니다.</b><br>고칠 수 있는 시간(오늘 새벽 5시)이 지났어요. 꼭 바꿔야 하면 공지 담당자에게 말씀해 주세요.':'<b>오늘 새벽 5시에 마감했어요.</b><br>기도제목을 전하고 싶으면 공지 담당자에게 바로 말씀해 주세요.';$('body').hidden=false;
+ const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('info').innerHTML=`<b>기도제목을 미리 받고 있어요.</b><br>적고 저장해 주시면, <b>${d[0]}월 ${d[1]}일 수요일</b>에 말씀기도팀이 단톡방에 공유할 예정이에요.<br><b>기도일인 ${d[0]}월 ${d[1]}일 새벽 5시까지</b>는 고치실 수 있어요.`;if(closed(w))$('info').innerHTML=saved()?`<b>적어 주셔서 감사합니다.</b><br>기도일인 ${d[0]}월 ${d[1]}일 새벽 5시가 지나 이제 고칠 수 없어요. 꼭 바꿔야 하면 공지 담당자에게 말씀해 주세요.`:`<b>기도일인 ${d[0]}월 ${d[1]}일 새벽 5시에 마감했어요.</b><br>기도제목을 전하고 싶으면 공지 담당자에게 바로 말씀해 주세요.`;$('body').hidden=false;
  if(!typed&&!busy)$('tx').value=saved();peek();
 }
 $('tx').oninput=()=>{typed=$('tx').value.trim()!==saved().trim();keep(typed?$('tx').value:'');peek()};
 /* 순서가 바뀌었을 수 있어 보내기 직전에 내 차례가 맞는지 다시 봐요 */
-const put=async(t,ok)=>{if(busy)return;if(w&&closed(w)){toast('새벽 5시가 지나 마감했어요. 공지 담당자에게 말씀해 주세요.');return draw()}if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
+const put=async(t,ok)=>{if(busy)return;if(w&&closed(w)){toast('기도일 새벽 5시가 지나 마감했어요. 공지 담당자에게 말씀해 주세요.');return draw()}if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
  busy=true;peek();const o={member:me.id,name:me.name,role:me.role,text:t},c=prays[w]?.close;if(c)o.close=c;
  try{const r=db.doc('prayers/'+w);await(!t&&!c&&auto(w)?.id===me.id?r.delete():r.set(o));prays[w]={...o};typed=false;keep('');busy=false;$('tx').value=t;draw();toast(ok);if(t)scrollTo({top:0,behavior:'smooth'})}
  catch(e){busy=false;peek();toast('저장하지 못했어요. 적은 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.')}};
