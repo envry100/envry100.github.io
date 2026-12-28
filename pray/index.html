@@ -234,8 +234,10 @@ const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!==
 /* 카카오톡 안에서 열린 창에는 공유 기능이 없어요: 글을 복사해 두고 휴대폰의 원래 브라우저로 열어서 보내게 해요 */
 const KT=/KAKAOTALK/i.test(navigator.userAgent),PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);oldCopy(t);toast('인터넷 창으로 옮겨 갈게요. 거기서 한 번 더 눌러 주세요.');setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+'#send-'+at)},900)};
-const nextOf=m=>PW.find(w=>wed(w)>=today()&&pick(w)?.id===m.id);
-const askText=(m,w)=>{const d=w&&md(wed(w));return`${HEAD}\n${label(m)}님, 안녕하세요.\n${d?`${d[0]}월 ${d[1]}일 수요일은 ${label(m)}님을 위해 함께 기도하는 날이에요. `:''}기도제목을 미리 받고 있어요.\n\n아래 링크를 누르고 적은 뒤 저장해 주시면, ${d?'그날 ':'기도하는 날에 '}말씀기도팀이 단톡방에 공유할 예정이에요.\n\n${location.origin}/gido/?${codeOf(m.id)}\n\n${label(m)}님만 쓰시는 링크예요.`};
+/* 기도일 당일 새벽 5시(한국 시간)에 개인 링크 입력을 마감해요 */
+const closed=w=>Date.now()>=Date.parse(wed(w)+'T05:00:00+09:00');
+const nextOf=m=>PW.find(w=>!closed(w)&&pick(w)?.id===m.id);
+const askText=(m,w)=>{const d=w&&md(wed(w));return`${HEAD}\n${label(m)}님, 안녕하세요.\n${d?`${d[0]}월 ${d[1]}일 수요일은 ${label(m)}님을 위해 함께 기도하는 날이에요. `:''}기도제목을 미리 받고 있어요.\n\n아래 링크를 누르고 적은 뒤 저장해 주시면, ${d?'그날 ':'기도하는 날에 '}말씀기도팀이 단톡방에 공유할 예정이에요. ${d?`${d[0]}월 ${d[1]}일`:'기도일 당일'} 새벽 5시까지는 고치실 수 있어요.\n\n${location.origin}/gido/?${codeOf(m.id)}\n\n${label(m)}님만 쓰시는 링크예요.`};
 const ask=(m,w)=>{const t=askText(m,w);PHONE&&navigator.share?share(t):copy(t,`복사했어요! ${label(m)}님 카톡에 붙여 넣으세요.`)};
 const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
 const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='outline:5px solid var(--blue);outline-offset:4px';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
@@ -294,7 +296,7 @@ function card(w){
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
  const ch=el('button',{className:'plain',textContent:'다른 분으로 바꾸기',hidden:!write||!mgr,onclick(){sl.hidden=!sl.hidden}});
- c.peek=()=>{show.hidden=!ptx(w).trim();askb.hidden=!own||!write||!!ptx(w).trim()||wed(w)<today();none.hidden=MGR()||!!ptx(w).trim()||!askb.hidden;msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
+ c.peek=()=>{show.hidden=!ptx(w).trim();askb.hidden=!own||!write||!!ptx(w).trim()||closed(w);none.hidden=MGR()||!!ptx(w).trim()||!askb.hidden;msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
  c.sync=()=>{if(t!==document.activeElement)t.value=ptx(w);if(ct!==document.activeElement)ct.value=pcl(w);c.peek()};
  return c.box=el('div',{className:'card pc'+(MGR()?'':' solo')},el('div',{className:'tod'},el('strong',{className:'who',textContent:label(m)}),el('span',{},`${d[0]}월 ${d[1]}일 수요일 · `,el('span',{className:'when',style:'display:inline-block;margin:0',textContent:whenOf(w)}))),askb,none,t,save,show,ch,sl);
 }

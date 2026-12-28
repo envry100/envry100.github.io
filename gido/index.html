@@ -190,6 +190,8 @@ const tidy=raw=>{
  if(!list.length)list=[trimEnd(text)||text];
  return list.map(s=>s[0]==='#'?`\n[${s.slice(1)}]`:'• '+speak(s)).join('\n').trim();
 };
+/* 기도일 당일 새벽 5시(한국 시간)에 개인 링크 입력을 마감해요 */
+const closed=w=>Date.now()>=Date.parse(wed(w)+'T05:00:00+09:00');
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 const my=(location.search.slice(1).match(/^[a-z0-9]{6}/)||[''])[0];
 let db=null,me=null,w=null,typed=false,busy=false,arm=0;
@@ -198,7 +200,8 @@ const say=(a,b)=>{$('who').textContent=a;$('day').textContent=b;$('body').hidden
 const saved=()=>w&&prays[w]?.member===me.id?prays[w].text||'':'';
 const peek=()=>{const t=$('tx').value.trim(),s=saved();$('prev').hidden=!t;$('msg').textContent=t?'🙏 기도제목\n'+tidy(t):'';
  const same=s&&t===s.trim();$('tt').textContent=same?'잘 받았어요. 감사합니다':'기도제목을 적어 주세요';$('help').textContent=same?'고치고 싶으면 아래 글을 고친 뒤 다시 저장해 주세요.':'편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.';
- $('go').textContent=busy?'저장하고 있어요':same?'저장했어요':s?'고친 글 저장하기':'저장하기';$('go').disabled=busy||!!same;$('del').hidden=!s||busy};
+ $('go').textContent=busy?'저장하고 있어요':same?'저장했어요':s?'고친 글 저장하기':'저장하기';$('go').disabled=busy||!!same;$('del').hidden=!s||busy;
+ if(w&&closed(w)){$('tx').readOnly=true;$('tx').hidden=!t;$('go').hidden=$('del').hidden=$('safe').hidden=$('help').hidden=true;$('tt').textContent=s?'저장된 기도제목이에요':t?'저장하지 못한 글이에요':'';$('tt').parentElement.hidden=!t;$('prev').hidden=!s}else{$('tx').readOnly=$('tx').hidden=$('go').hidden=$('safe').hidden=$('help').hidden=$('tt').parentElement.hidden=false}};
 function draw(){
  if(!mready||!pready)return;
  me=members.find(m=>codeOf(m.id)===my);
@@ -207,12 +210,12 @@ function draw(){
  if(w&&n!==w&&typed)return;
  if(!n){w=null;return say(label(me)+'님','올해 기도 차례를 모두 마쳤어요. 함께해 주셔서 감사합니다.')}
  if(n!==w){w=n;typed=false;const k=kept();if(k&&k!==saved()){$('tx').value=k;typed=true}}
- const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('info').innerHTML=`<b>기도제목을 미리 받고 있어요.</b><br>적고 저장해 주시면, <b>${d[0]}월 ${d[1]}일 수요일</b>에 말씀기도팀이 단톡방에 공유할 예정이에요.`;$('body').hidden=false;
+ const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('info').innerHTML=`<b>기도제목을 미리 받고 있어요.</b><br>적고 저장해 주시면, <b>${d[0]}월 ${d[1]}일 수요일</b>에 말씀기도팀이 단톡방에 공유할 예정이에요.<br><b>기도일 당일 새벽 5시까지</b>는 고치실 수 있어요.`;if(closed(w))$('info').innerHTML=saved()?'<b>적어 주셔서 감사합니다.</b><br>고칠 수 있는 시간(오늘 새벽 5시)이 지났어요. 꼭 바꿔야 하면 공지 담당자에게 말씀해 주세요.':'<b>오늘 새벽 5시에 마감했어요.</b><br>기도제목을 전하고 싶으면 공지 담당자에게 바로 말씀해 주세요.';$('body').hidden=false;
  if(!typed&&!busy)$('tx').value=saved();peek();
 }
 $('tx').oninput=()=>{typed=$('tx').value.trim()!==saved().trim();keep(typed?$('tx').value:'');peek()};
 /* 순서가 바뀌었을 수 있어 보내기 직전에 내 차례가 맞는지 다시 봐요 */
-const put=async(t,ok)=>{if(busy)return;if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
+const put=async(t,ok)=>{if(busy)return;if(w&&closed(w)){toast('새벽 5시가 지나 마감했어요. 공지 담당자에게 말씀해 주세요.');return draw()}if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
  busy=true;peek();const o={member:me.id,name:me.name,role:me.role,text:t},c=prays[w]?.close;if(c)o.close=c;
  try{const r=db.doc('prayers/'+w);await(!t&&!c&&auto(w)?.id===me.id?r.delete():r.set(o));prays[w]={...o};typed=false;keep('');busy=false;$('tx').value=t;draw();toast(ok);if(t)scrollTo({top:0,behavior:'smooth'})}
  catch(e){busy=false;peek();toast('저장하지 못했어요. 적은 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.')}};
@@ -224,6 +227,6 @@ $('del').onclick=()=>{if(!arm){arm=1;$('del').textContent='정말 지울까요? 
  db=await window.claude.use('db');clearTimeout(slow);
  db.collection('members').onSnapshot(s=>{members=s.docs.map(x=>{const d=x.data();return{id:x.id,name:String(d.name??''),role:String(d.role??''),order:+d.order||0}}).sort((a,b)=>a.order-b.order);mready=true;draw()});
  db.collection('prayers').onSnapshot(s=>{prays={};s.docs.forEach(x=>prays[x.id]=x.data());pready=true;draw()});
- setInterval(()=>{if(!typed)draw()},60000);
+ setInterval(()=>{if(!typed||w&&closed(w))draw()},30000);
 })();
 }</script></body></html>
