@@ -237,7 +237,7 @@ const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);old
 /* 기도일 당일 새벽 5시(한국 시간)에 개인 링크 입력을 마감해요 */
 const closed=w=>Date.now()>=Date.parse(wed(w)+'T05:00:00+09:00');
 const nextOf=m=>PW.find(w=>!closed(w)&&pick(w)?.id===m.id);
-const askText=(m,w)=>{const d=w&&md(wed(w)),n=label(m)+'님';return[`${HEAD}\n${n}, 안녕하세요! 😊`,`${d?`🙏 ${d[0]}월 ${d[1]}일 수요일은 ${n}을 위해 함께 기도하는 날이에요.\n`:''}기도제목을 미리 받고 있어요.`,`✏️ 아래 링크를 누르고, 편하게 적은 뒤 저장해 주세요.\n${location.origin}/gido/?${codeOf(m.id)}`,`📢 적어 주신 기도제목은 ${d?'그날':'기도일에'} 말씀기도팀이 단톡방에 공유할 예정이에요.\n⏰ ${d?`기도일인 ${d[0]}월 ${d[1]}일`:'기도일 당일'} 새벽 5시까지는 고치실 수 있어요.`,`💌 다 올리신 후에는 저에게 톡 하나 보내 주세요!\n이 링크는 ${n}만 쓰시는 링크예요.`,'오늘도 평안한 날 되세요. 💚'].join('\n\n')};
+const askText=(m,w)=>{const d=w&&md(wed(w)),n=label(m)+'님';return[HEAD,`${n}, 안녕하세요! 😊`,...(d?[`🙏 ${d[0]}월 ${d[1]}일 수요일은\n${n}을 위해\n함께 기도하는 날이에요.`]:[]),'기도제목을 미리 받고 있어요.','아래 링크를 누르고,\n편하게 적은 뒤 저장해 주세요.',`${location.origin}/gido/?${codeOf(m.id)}`,'📢 기도제목은 말씀기도팀이\n단톡방에 공유할 예정이에요.',`⏰ ${d?`기도일인 ${d[0]}월 ${d[1]}일,`:'기도일 당일,'}\n새벽 5시까지는 고치실 수 있어요.`,'다 올리신 후에는\n저에게 톡 하나 보내 주세요!',`이 링크는 ${n}만 쓰시는 링크예요.`,'오늘도 평안한 날 되세요. 💚'].join('\n\n')};
 const ask=(m,w)=>{const t=askText(m,w);PHONE&&navigator.share?share(t):copy(t,`복사했어요! ${label(m)}님 카톡에 붙여 넣으세요.`)};
 const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
 const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='outline:5px solid var(--blue);outline-offset:4px';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
