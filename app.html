@@ -151,6 +151,11 @@
   .bname em{font-style:normal;color:var(--pen);font-weight:800;margin-right:5px}
   .brow .v{font-size:16px;font-weight:800;min-width:36px;text-align:right}
   .brow.not .bname,.brow.not .v{color:var(--muted);font-weight:500}
+  @media (max-width:480px){
+    .brows:not(.duo) .brow{grid-template-columns:74px minmax(0,1fr) auto;gap:8px}
+    .brows.deep .brow{grid-template-columns:74px minmax(0,1fr) 26px auto;gap:6px}
+    .deep .brow .medal{width:26px;height:30px}
+  }
   .brow.me,.snrow.me{background:var(--tint);margin:0 -16px;padding-left:16px;padding-right:16px}
   .deep .brow{grid-template-columns:86px minmax(0,1fr) 30px auto}
   .brow .medal{width:30px;height:35px;margin:-2px 0}
@@ -716,7 +721,7 @@ function boardCard(t, onHome){
   var rows = d.students.map(function(n){ return { name: n, done: isDone(t.id, n), reads: rep ? readsOf(t.id, n) : (isDone(t.id, n) ? 1 : 0) }; });
   rows.sort(function(a, b){ return b.reads - a.reads || (a.name < b.name ? -1 : 1); });
   var doneN = rows.filter(function(r){ return r.done; }).length;
-  var max = Math.min(10, Math.max(5, rows.reduce(function(m, r){ return Math.max(m, r.reads); }, 0)));
+  var max = 10;  // 위쪽 내 횟수 칸과 같은 칸 수
 
   var c = el('div', {class:'card board'});
   c.appendChild(el('div', {class:'bhead'}, [
