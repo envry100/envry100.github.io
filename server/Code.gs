@@ -8,7 +8,7 @@
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-27b'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-28a'; // 서버 코드(Code.gs) 버전
 
 var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해', COUPON: '쿠폰' };
 var HEADERS = {
@@ -42,7 +42,7 @@ function doGet(e) {
  */
 var API_FNS = {
   getClasses: function () { return getClasses(); },
-  getClassData: function (a, b) { return getClassData(a, b); },
+  getClassData: function (a, b, code) { return ownMemosOnly_(getClassData(a, b), code); },
   getStudentHome: function (a) { return getStudentHome(a); },
   getMyStats: function (a) { return getMyStats(a); },
   setCheck: function (a, b, c, d, e) { return setCheck(a, b, c, d, e); },
@@ -117,6 +117,17 @@ function getClassData(className, month) {
     sn = { week: cw, weeks: weeks.sort(), checks: suneungChecks_(className, weeks, loadSuneung_()) };
   }
   return { className: className, course: str_(cls[1]), repeat: isRepeatCourse_(cls[1]), month: month, students: students, tasks: tasks, records: records, suneung: sn, rewards: getRewards_(className) };
+}
+
+/** 감상평은 쓴 학생과 선생님만 봐요. 다른 친구들의 글은 화면으로 보내지 않아요. */
+function ownMemosOnly_(d, code) {
+  var me = null;
+  try { me = getStudentByCode(code); } catch (e) {}
+  var mine = me && me.className === d.className ? me.student : '';
+  Object.keys(d.records).forEach(function (tid) {
+    Object.keys(d.records[tid]).forEach(function (n) { if (n !== mine) d.records[tid][n].memo = ''; });
+  });
+  return d;
 }
 
 /* ───────── 수능독해 (월~금 요일 버튼) ─────────
@@ -222,6 +233,7 @@ function setSuneung(code, week, day, on) {
     var row = [week, me.className, me.student, days.join(', '), new Date()];
     if (rowIndex > 0) sh.getRange(rowIndex + 1, 1, 1, row.length).setValues([row]);
     else { sh.appendRow(row); sh.getRange(sh.getLastRow(), 1).setNumberFormat('@').setValue(week); }
+    SpreadsheetApp.flush(); // 여러 요일을 빠르게 눌러도 앞의 기록이 덮이지 않게, 저장을 마친 뒤 잠금을 풀어요
   } finally {
     lock.releaseLock();
   }
@@ -267,6 +279,7 @@ function setCheck(code, taskId, done, memo, readDelta) {
     var row = [new Date(), className, student, taskId, safeText_(label), !!done, newMemo, firstDone, dates.join(', ')];
     if (rowIndex > 0) sh.getRange(rowIndex + 1, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
@@ -284,13 +297,14 @@ function rereadPoints_(course) {
   return str_(course) === '초등고학년' ? { second: 10, more: 0, max: 1 } : { second: 3, more: 3, max: 5 };
 }
 
-function readDates_(v) { return str_(v) ? str_(v).split(',').map(function (x) { return x.trim(); }).filter(String) : []; }
+/** 날짜가 하나뿐이면 시트가 글자를 날짜로 바꿔 저장해서, 그때는 날짜를 다시 글자로 읽어요. */
+function readDates_(v) { if (Object.prototype.toString.call(v) === '[object Date]') return [fmtDate_(v)]; return str_(v) ? str_(v).split(',').map(function (x) { return x.trim(); }).filter(String) : []; }
 function readCount_(done, v) { var n = readDates_(v).length; return done ? Math.max(1, n) : 0; }
 
 /** 개인 링크로 처음 열 때 한 번에 필요한 것: 성취 + 이번 주차 반 현황 (서버를 한 번만 불러 빨라요) */
 function getStudentHome(code) {
   var st = getMyStats(code);
-  return { stats: st, data: getClassData(st.className, '') };
+  return { stats: st, data: ownMemosOnly_(getClassData(st.className, ''), code) };
 }
 
 /** 개인 링크 학생의 전체 기간 성취(포인트, 책장, 연속 완주 등)와 쿠폰 장수를 돌려줍니다. */
@@ -310,7 +324,7 @@ function getMyStats(code) {
  * 쓴 쿠폰은 선생님 화면에서 표시하고, '쿠폰' 탭에 한 줄씩 저장돼요. 쿠폰을 써도 점수와 레벨은 줄지 않아요.
  */
 var COUPON_CLASSES = '초등 4학년: 100, 초등 5학년: 50';
-var COUPON_USE = '쿠폰 1장을 쓰면 그날 젤리가 2개에서 5개로!';
+var COUPON_USE = '쿠폰을 쓰면 간식을 더 많이 받아요!';
 
 /** 쿠폰 1장에 필요한 점수. 쿠폰을 쓰지 않는 반이면 0. (숫자를 안 적으면 100점) */
 function couponPoints_(className, list) {
