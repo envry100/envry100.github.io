@@ -357,7 +357,7 @@ var LOGO_MARK_W = 'data:image/webp;base64,UklGRhIXAABXRUJQVlA4WAoAAAAQAAAAnwAAmg
 <script>try{document.getElementById("bootlogo").src=LOGO_MARK_W;}catch(e){}</script>
 
 <script>
-var UI_VERSION = '2026-12-27b'; // 화면(Index.html) 버전
+var UI_VERSION = '2026-12-28a'; // 화면(Index.html) 버전
 var S = { tab: 'home', focus: '', tcls: '', stats: null, classes: [], url: '', cls: '', month: '', data: null, me: '', code: '', pin: '', view: 'home', teacher: null };
 var DAYS = ['일','월','화','수','목','금','토'];
 
@@ -371,9 +371,11 @@ function call(fn){
     });
   }
   // GitHub 등 바깥에서 열렸을 때: Apps Script 데이터 창구(API)로 요청
-  return fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
+  var req = fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
     .then(function(r){ return r.json(); })
     .then(function(j){ if (!j.ok) throw new Error(j.error); return j.data; });
+  // 응답이 끝내 안 오면 '저장 중…'에서 멈추지 않게 45초 뒤에 알려줘요
+  return Promise.race([req, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 45000); })]);
 }
 function urlParams(){
   var out = {};
@@ -447,13 +449,15 @@ function shiftMonth(m, n){ var p = m.split('-'); var d = new Date(+p[0], +p[1]-1
 function monthLabel(m){ var p = m.split('-'); return p[0] + '년 ' + (+p[1]) + '월'; }
 function dateLabel(s){ var p = s.split('-'); if (p.length < 3) return s; var d = new Date(+p[0], +p[1]-1, +p[2]); return (+p[1]) + '/' + (+p[2]) + ' (' + DAYS[d.getDay()] + ')'; }
 function classLink(name){ return S.url ? S.url + '?class=' + encodeURIComponent(name) : ''; }
-function errMsg(e){ return (e && e.message) ? e.message.replace(/^.*Error:\s*/, '') : '문제가 생겼어요. 잠시 후 다시 해 주세요.'; }
+/* 서버가 보낸 우리말 안내는 그대로, 'Failed to fetch' 같은 영어 오류는 쉬운 말로 바꿔요 */
+function errMsg(e){ var m = String((e && e.message) || '').replace(/^.*Error:\s*/, ''); return /[가-힣]/.test(m) ? m : '연결이 잘 안 됐어요. 인터넷을 확인하고 다시 해 주세요.'; }
 
 function render(){
   var app = document.getElementById('app');
   app.innerHTML = '';
   app.className = 'wrap' + (S.view === 'teacher' ? ' wide' : '');
-  if (S.view === 'home') app.appendChild(homeView());
+  if (S.view === 'fail') app.appendChild(failView());
+  else if (S.view === 'home') app.appendChild(homeView());
   else if (S.view === 'class') app.appendChild(classView());
   else if (S.view === 'teacher') app.appendChild(teacherView());
 }
@@ -462,6 +466,18 @@ function showError(e){ var app = document.getElementById('app'); var band = app.
 
 function brand(){ return el('div', {class:'brand'}, [el('img', {src: LOGO_MARK_W, alt:''}), el('span', {text:'슬기로운논술'})]); }
 function backBtn(text){ return el('button', {class:'back', onclick: function(){ S.view = 'home'; render(); }}, [icon('back'), text]); }
+
+/* 내 링크로 열었는데 불러오지 못했을 때 */
+function failView(){
+  document.body.classList.remove('hastabs');
+  return el('div', null, [
+    el('header', {class:'band'}, [brand(), el('h1', {text:'앗, 열지 못했어요'})]),
+    el('div', {class:'card', style:'margin-top:10px'}, [
+      el('div', {role:'alert', style:'margin-bottom:18px', text: S.failMsg}),
+      el('button', {class:'doit', text:'다시 열기', onclick: function(){ location.reload(); }})
+    ])
+  ]);
+}
 
 /* ───── 처음 화면: 반 고르기 ───── */
 function homeView(){
@@ -490,11 +506,24 @@ function openClass(name){
 }
 function loadClass(){
   loading();
-  call('getClassData', S.cls, S.month).then(function(d){
+  call('getClassData', S.cls, S.month, S.code).then(function(d){
     S.data = d; S.month = d.month;
     render();
-  }).catch(function(e){ S.view = 'home'; render(); showError(e); });
+  }).catch(function(e){
+    if (S.code && S.data){ S.month = S.data.month; render(); }  // 학생은 보던 화면을 그대로 둬요
+    else { S.view = 'home'; render(); }
+    showError(e);
+  });
 }
+/* 저장이 실패했을 때: 실제로 저장됐는지 서버에서 다시 받아 화면을 맞춰요 */
+function resync(){
+  var month = S.month;
+  Promise.all([call('getMyStats', S.code), call('getClassData', S.cls, month, S.code)]).then(function(r){
+    if (S.month !== month) return;
+    S.stats = r[0]; S.data = r[1]; render();
+  }).catch(function(){});
+}
+function saveFailed(e){ render(); showError(e); toast([errMsg(e)]); resync(); }
 function isDone(tid, name){ var r = S.data.records[tid]; return !!(r && r[name] && r[name].done); }
 function readsOf(tid, name){ var r = S.data.records[tid]; return (r && r[name] && r[name].done) ? Math.max(1, r[name].reads || 0) : 0; }
 /* 책은 모든 반이 읽은 횟수를 세요. 다시 읽기 점수는 초등만 있어요 (S.stats.reread) */
@@ -554,7 +583,12 @@ function tabBar(){
   var tabs = [['home','home','홈'], ['record','shelf','내 기록'], ['class','users','우리 반']];
   return el('nav', {class:'tabbar'}, tabs.map(function(t){
     var on = (S.tab || 'home') === t[0];
-    return el('button', {class:'tab' + (on ? ' on' : ''), 'aria-current': on ? 'page' : 'false', onclick: function(){ S.tab = t[0]; render(); window.scrollTo(0, 0); }},
+    return el('button', {class:'tab' + (on ? ' on' : ''), 'aria-current': on ? 'page' : 'false', onclick: function(){
+      S.tab = t[0]; window.scrollTo(0, 0);
+      // 다른 달을 보다가 홈을 누르면 지금 읽을 책으로 돌아와요
+      if (t[0] === 'home' && S.month !== S.homeMonth){ S.month = S.homeMonth; S.focus = ''; loadClass(); }
+      else render();
+    }},
       [icon(t[1]), el('span', {text: t[2]})]);
   }));
 }
@@ -594,8 +628,8 @@ function homeTab(box){
     return;
   }
   var upcoming = list[0].date >= today();
-  var label = S.focus ? (S.data.repeat ? '고른 책' : '고른 과제') : (upcoming ? '이번 주 할 일 · ' + fullDate(list[0].date) + ' 수업' : '이번 달 마지막 수업');
-  box.appendChild(el('div', {class:'seclabel'}, [el('span', {text: label}), S.focus ? el('button', {class:'linkbtn', text:'이번 주로 돌아가기', onclick: function(){ S.focus = ''; render(); }}) : null]));
+  var label = S.focus ? (S.data.repeat ? '고른 책' : '고른 과제') : (upcoming ? (weekKey(list[0].date) === weekKey(today()) ? '이번 주 할 일' : '다음 수업까지 할 일') + ' · ' + fullDate(list[0].date) + ' 수업' : '이번 달 마지막 수업');
+  box.appendChild(el('div', {class:'seclabel'}, [el('span', {text: label}), S.focus ? el('button', {class:'linkbtn', text:'지금 할 일로 돌아가기', onclick: function(){ S.focus = ''; render(); }}) : null]));
   list.forEach(function(t){
     box.appendChild(actionCard(t));
     box.appendChild(boardCard(t, true));
@@ -667,7 +701,7 @@ function actionCard(t){
     if (n > 10) c.appendChild(cells(Math.min(n, 20) - 10, 10, fresh && n <= 20, true));
     c.appendChild(el('div', {class:'countrow'}, [
       el('div', {class:'countbig'}, [el('em', {text: n + '번'}), ' 읽었어요']),
-      el('button', {class:'minus', text:'−1', 'aria-label':'한 번 빼기', onclick: function(){ toggle(t, true, this, -1); }})
+      el('button', {class:'minus' + (n === 1 ? ' wide' : ''), text: n === 1 ? '취소' : '−1', 'aria-label': n === 1 ? '취소' : '한 번 빼기', onclick: function(){ toggle(t, true, this, -1); }})
     ]));
     var perDay = {};
     (rec.days || []).forEach(function(x){ var p = x.split('-'), k = p.length === 3 ? (+p[1]) + '/' + (+p[2]) : x; perDay[k] = (perDay[k] || 0) + 1; });
@@ -798,7 +832,7 @@ function heroCard(){
     stat(s.currentStreak + '달', '연속 완주'),
     stat(s.early + '번', s.repeat ? '먼저 읽기' : '얼리버드')
   ]));
-  c.appendChild(el('div', {class:'rule', text: (s.repeat ? '책 다 읽기 +10점 · 수업 날보다 먼저 읽기 +5점 · 감상평 남기기 +5점' : '완료 +10점 · 수업 전날까지 +5점 · 한 줄 메모 +5점') + (s.repeat ? (s.reread.max === 1 ? ' · 같은 책 두 번 읽기 +' + s.reread.second + '점' : ' · 한 번 더 읽기 +' + s.reread.more + '점(책마다 ' + s.reread.max + '번까지)') : '')}));
+  c.appendChild(el('div', {class:'rule', text: (s.repeat ? '책 다 읽기 +10점 · 수업 날보다 먼저 읽기 +5점 · 감상평 남기기 +5점' : '완료 +10점 · 수업 전날까지 +5점 · 감상평·메모 +5점') + (s.repeat ? (s.reread.max === 1 ? ' · 같은 책 두 번 읽기 +' + s.reread.second + '점' : ' · 한 번 더 읽기 +' + s.reread.more + '점(책마다 ' + s.reread.max + '번까지)') : '')}));
   return c;
 }
 function stat(n, label){ return el('div', {class:'stat'}, [el('b', {text: n}), el('span', {text: label})]); }
@@ -960,21 +994,34 @@ function suneungBoard(week, onHome){
   return c;
 }
 
+/* 다섯 개를 빠르게 눌러도 되도록, 아직 저장 중인 요일은 누른 그대로 두고 나머지만 서버 기록에 맞춰요 */
+var snWait = {};
 function snToggle(week, day, on, btn){
-  var sn = S.data.suneung, w = sn.checks[week] = sn.checks[week] || {};
-  var before = (w[S.me] || []).slice();
-  var after = on ? before.concat([day]) : before.filter(function(x){ return x !== day; });
-  w[S.me] = SN_DAYS.filter(function(x){ return after.indexOf(x) >= 0; });
+  var key = week + day, id = (snWait[key] || {}).id + 1 || 1;
+  var had = function(){ return snDays(week, S.me).indexOf(day) >= 0; }, before = had();
+  var set = function(days){ var w = S.data.suneung.checks; w[week] = w[week] || {}; w[week][S.me] = SN_DAYS.filter(function(x){ return days.indexOf(x) >= 0; }); };
+  var put = function(v){ var ds = snDays(week, S.me).filter(function(x){ return x !== day; }); set(v ? ds.concat([day]) : ds); };
+  snWait[key] = {id: id, on: on};
+  put(on);
   S.fresh = on ? 'sn' + day : '';
   render();
   S.fresh = '';
   call('setSuneung', S.code, week, day, on).then(function(r){
-    w[S.me] = r.days; render();
+    if ((snWait[key] || {}).id !== id) return;  // 같은 요일을 그새 다시 눌렀으면 나중 것만 따라요
+    delete snWait[key];
+    var busy = SN_DAYS.filter(function(x){ return snWait[week + x]; });
+    if (busy.length) return;
+    // 응답 순서가 뒤바뀔 수 있어서, 화면과 서버가 다르면 서버 기록을 한 번 더 확인해요
+    if (r.days.join() !== snDays(week, S.me).join()) resync();
+    var n = snDays(week, S.me).length;
     if (on){
-      if (r.days.length >= 5){ toast(['수능독해 이번 주 5일 완성!']); confetti(80); }
-      else toast([day + '요일 수능독해 했어요', '이번 주 ' + r.days.length + ' / 5']);
+      if (n >= 5){ toast(['수능독해 이번 주 5일 완성!']); confetti(80); }
+      else toast([day + '요일 수능독해 했어요', '이번 주 ' + n + ' / 5']);
     }
-  }).catch(function(e){ w[S.me] = before; render(); showError(e); });
+  }).catch(function(e){
+    if ((snWait[key] || {}).id === id){ delete snWait[key]; put(before); }
+    saveFailed(e);
+  });
 }
 
 function toggle(t, done, btn, delta){
@@ -990,15 +1037,16 @@ function toggle(t, done, btn, delta){
     else if (delta > 0) days.push(td);
     else if (delta < 0){ days.pop(); if (!days.length) done = false; }
     r[S.me] = { done: done, memo: prev.memo || '', reads: days.length, days: days };
-    var gained = st && S.stats ? st.points - S.stats.points : 0;
+    var gained = st && S.stats ? st.points - S.stats.points : 0, early = !!st && !!S.stats && st.early > S.stats.early;
     var msg = '';
     if (delta > 0) msg = (gained > 0 ? '+' + gained + '점  ' : '') + days.length + '번째 읽었어요!';
-    else if (done && delta === 0) msg = '+' + gained + '점  ' + (gained > 10 ? (S.data.repeat ? '수업 날보다 먼저 읽었어요' : '수업 전에 끝냈어요') : '잘했어요');
+    else if (done && delta === 0) msg = '+' + gained + '점  ' + (early ? (S.data.repeat ? '수업 날보다 먼저 읽었어요' : '수업 전에 끝냈어요') : '잘했어요');
+    else if (delta < 0 || !done) msg = done ? '한 번 뺐어요' : '취소했어요';
     var allDone = done && delta === 0 && S.data.tasks.every(function(x){ return isDone(x.id, S.me); });
     S.fresh = done && delta >= 0 ? t.id : '';
     afterStats(st, msg, allDone);
     S.fresh = '';
-  }).catch(function(e){ render(); showError(e); });
+  }).catch(saveFailed);
 }
 
 /* 포인트가 바뀐 뒤: 화면 갱신 + 축하 */
@@ -1247,9 +1295,9 @@ function start(params){
     // 개인 링크: 서버를 한 번만 불러서 바로 홈 화면을 보여줘요
     return call('getStudentHome', code).then(function(r){
       S.code = code; S.me = r.stats.student; S.stats = r.stats;
-      S.cls = r.stats.className; S.data = r.data; S.month = r.data.month; S.view = 'class';
+      S.cls = r.stats.className; S.data = r.data; S.month = S.homeMonth = r.data.month; S.view = 'class'; S.day = today();
       render();
-    }).catch(function(e){ S.view = 'home'; render(); showError(e); });
+    }).catch(function(e){ S.view = 'fail'; S.failMsg = errMsg(e); render(); });
   }
   call('getClasses').then(function(r){
     S.classes = r.classes; S.url = r.url;
@@ -1259,6 +1307,11 @@ function start(params){
     else render();
   }).catch(function(e){ render(); showError(e); });
 }
+/* 켜 둔 채 날이 바뀌면(다음 날 다시 열면) 새로 불러와요. 쓰던 감상평이 있으면 그대로 둬요. */
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden || !S.code || !S.day || S.day === today() || Object.keys(S.drafts || {}).length) return;
+  location.reload();
+});
 if (window.google && google.script && google.script.url){
   google.script.url.getLocation(function(loc){ start(loc.parameter || {}); });
 } else {
