@@ -80,6 +80,7 @@ section{padding-bottom:44px}h2{font-size:27px}
  #v-week>.card{grid-template-rows:auto auto auto auto 1fr;padding-top:40px}#v-week>.card>.chat{grid-column:2;grid-row:1/6}#form{grid-column:1/-1}
  .chat{margin:0;padding:28px;border-radius:8px}.pc .chat{margin-top:16px}.bub{margin-left:60px}
  .pc{grid-template-rows:auto auto auto auto auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.pc>*{grid-column:1}.pc>.tod{grid-column:1/-1}.pc>.show{grid-column:2;grid-row:2/8}
+ .solo>.show{grid-column:1/-1;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:56px;align-items:start}.solo>.show>.chat{grid-column:2;grid-row:1/5;margin:0}.solo>.show>.hint{margin-top:0}
  #plist{padding-top:44px}.months{grid-template-columns:repeat(12,1fr)}
 }
 @media (prefers-reduced-motion:reduce){button,#toast{transition:opacity 200ms ease,background-color 160ms ease}button:active{transform:none}@starting-style{#toast{opacity:0;transform:translateX(-50%)}}}
@@ -106,7 +107,7 @@ const add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const md=s=>{const d=dt(s);return[d.getMonth()+1,d.getDate()]};
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const W=Object.keys(M),daysOf=w=>WD.map((_,i)=>add(w,i)),inY=s=>s in D;
-const PW=W.filter(w=>inY(add(w,2))),wed=w=>add(w,2),pmOf=w=>md(wed(w))[0],nth=w=>Math.ceil(md(wed(w))[1]/7);
+const MGR=()=>mgr;const PW=W.filter(w=>inY(add(w,2))),wed=w=>add(w,2),pmOf=w=>md(wed(w))[0],nth=w=>Math.ceil(md(wed(w))[1]/7);
 const ALL={id:'all',name:'온 회원',role:'함께 기도'};
 const HEAD='[예수님의사람들교회 여선교회]';
 const today=()=>iso(new Date());
@@ -267,7 +268,7 @@ function drawPray(){
  $('pb').parentElement.hidden=!mgr;$('pb').disabled=pm<2;$('pn').disabled=pm>11;
  const ok=mready&&pready&&members.length>0;ws=turns();
  $('psum').hidden=$('pcards').hidden=!ok;$('mbox').hidden=!ok||!write||!mgr;
- $('psub').textContent=ok?(write?'이름을 누르면 링크를 보내거나 기도제목을 적을 수 있어요.':'함께 기도할 순서예요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
+ $('psub').textContent=ok?(write?'이름을 누르면 링크를 보내거나 카톡 문구를 복사할 수 있어요.':'함께 기도할 순서예요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
  if(!ok)return;
  if(!ws.length)$('psub').textContent='올해 기도 차례를 모두 마쳤어요. 감사합니다.';
  if(!ws.includes(sel))sel=ws.find(w=>wed(w)>=today())||ws[0];
@@ -278,12 +279,13 @@ function drawPray(){
 const whenOf=w=>wed(w)===today()?'오늘 함께 기도할 분':wed(w)>=today()&&add(w,0)<=today()?'이번 주 함께 기도할 분':'함께 기도할 분';
 function card(w){
  const m=pick(w),d=md(wed(w)),c=cards[w]={};
- const t=c.t=el('textarea',{id:'pt_'+w,rows:4,readOnly:!write,placeholder:write?'받은 글을 그대로 붙여 넣으세요. 아래에 깔끔하게 정리돼요.':'아직 기도제목이 없어요'});t.setAttribute('aria-label',`${label(m)} 기도제목`);
+ const t=c.t=el('textarea',{id:'pt_'+w,rows:4,hidden:!MGR(),readOnly:!write,placeholder:write?'받은 글을 그대로 붙여 넣으세요. 아래에 깔끔하게 정리돼요.':'아직 기도제목이 없어요'});t.setAttribute('aria-label',`${label(m)} 기도제목`);
  let tm;const type=k=>e=>{dirty[w]={...dirty[w],[k]:e.target.value};c.peek();clearTimeout(tm);tm=setTimeout(()=>savePray(w),1200)};
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
- const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
- const own=members.some(x=>x.id===m.id),askb=el('div',{className:'ask'},el('button',{className:'pri big',textContent:`${label(m)}님께 링크 보내기`,onclick:()=>ask(m,w)}),el('p',{className:'hint',textContent:'그분이 적고 저장하면 여기에 저절로 들어와요. 글로 받으셨으면 아래에 넣어 주세요.'}));
+ const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write||!MGR(),onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
+ const none=el('p',{className:'hint ask',textContent:m.id==='all'?'온 회원이 함께 기도하는 날이에요. 기도제목은 맨 아래 공지 담당자 메뉴를 켜고 적어 주세요.':'아직 기도제목이 없어요. 맨 아래 공지 담당자 메뉴를 켜면 적을 수 있어요.'});
+ const own=members.some(x=>x.id===m.id),askb=el('div',{className:'ask'},el('button',{className:'pri big',textContent:`${label(m)}님께 링크 보내기`,onclick:()=>ask(m,w)}),el('p',{className:'hint',textContent:'그분이 적고 저장하면 여기에 저절로 들어와요.'+(MGR()?' 글로 받으셨으면 아래에 넣어 주세요.':'')}));
  const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
@@ -292,9 +294,9 @@ function card(w){
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
  const ch=el('button',{className:'plain',textContent:'다른 분으로 바꾸기',hidden:!write||!mgr,onclick(){sl.hidden=!sl.hidden}});
- c.peek=()=>{show.hidden=!ptx(w).trim();askb.hidden=!own||!write||!!ptx(w).trim()||wed(w)<today();msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
+ c.peek=()=>{show.hidden=!ptx(w).trim();askb.hidden=!own||!write||!!ptx(w).trim()||wed(w)<today();none.hidden=MGR()||!!ptx(w).trim()||!askb.hidden;msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
  c.sync=()=>{if(t!==document.activeElement)t.value=ptx(w);if(ct!==document.activeElement)ct.value=pcl(w);c.peek()};
- return c.box=el('div',{className:'card pc'},el('div',{className:'tod'},el('strong',{className:'who',textContent:label(m)}),el('span',{},`${d[0]}월 ${d[1]}일 수요일 · `,el('span',{className:'when',style:'display:inline-block;margin:0',textContent:whenOf(w)}))),askb,t,save,show,ch,sl);
+ return c.box=el('div',{className:'card pc'+(MGR()?'':' solo')},el('div',{className:'tod'},el('strong',{className:'who',textContent:label(m)}),el('span',{},`${d[0]}월 ${d[1]}일 수요일 · `,el('span',{className:'when',style:'display:inline-block;margin:0',textContent:whenOf(w)}))),askb,none,t,save,show,ch,sl);
 }
 async function savePray(w,say){
  if(say){want[w]=1;toast('저장하고 있어요.')}if(busy[w]){busy[w]=2;return}const c=dirty[w];if(!db||!c){if(want[w]&&db){delete want[w];toast('저장했어요.')}return}
