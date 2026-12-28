@@ -234,7 +234,7 @@ const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!==
 const KT=/KAKAOTALK/i.test(navigator.userAgent),PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);oldCopy(t);toast('인터넷 창으로 옮겨 갈게요. 거기서 한 번 더 눌러 주세요.');setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+'#send-'+at)},900)};
 const nextOf=m=>PW.find(w=>wed(w)>=today()&&pick(w)?.id===m.id);
-const askText=(m,w)=>{const d=w&&md(wed(w));return`${HEAD}\n${label(m)}님, 안녕하세요.\n${d?`${d[0]}월 ${d[1]}일 수요일은 ${label(m)}님을 위해 함께 기도하는 날이에요. `:''}아래 링크를 누르고 기도제목을 적어 주세요.\n\n${location.origin}/gido/?${codeOf(m.id)}\n\n${label(m)}님만 쓰시는 링크예요.`};
+const askText=(m,w)=>{const d=w&&md(wed(w));return`${HEAD}\n${label(m)}님, 안녕하세요.\n${d?`${d[0]}월 ${d[1]}일 수요일은 ${label(m)}님을 위해 함께 기도하는 날이에요. `:''}기도제목을 미리 받고 있어요.\n\n아래 링크를 누르고 적은 뒤 저장해 주시면, ${d?'그날 ':'기도하는 날에 '}말씀기도팀이 단톡방에 공유할 예정이에요.\n\n${location.origin}/gido/?${codeOf(m.id)}\n\n${label(m)}님만 쓰시는 링크예요.`};
 const ask=(m,w)=>{const t=askText(m,w);PHONE&&navigator.share?share(t):copy(t,`복사했어요! ${label(m)}님 카톡에 붙여 넣으세요.`)};
 const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
 const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='outline:5px solid var(--blue);outline-offset:4px';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
@@ -283,7 +283,7 @@ function card(w){
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
  const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
- const own=members.some(x=>x.id===m.id),askb=el('div',{className:'ask'},el('button',{className:'pri big',textContent:`${label(m)}님께 링크 보내기`,onclick:()=>ask(m,w)}),el('p',{className:'hint',textContent:'그분이 적어 보내면 여기에 저절로 들어와요. 글로 받으셨으면 아래에 넣어 주세요.'}));
+ const own=members.some(x=>x.id===m.id),askb=el('div',{className:'ask'},el('button',{className:'pri big',textContent:`${label(m)}님께 링크 보내기`,onclick:()=>ask(m,w)}),el('p',{className:'hint',textContent:'그분이 적고 저장하면 여기에 저절로 들어와요. 글로 받으셨으면 아래에 넣어 주세요.'}));
  const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});

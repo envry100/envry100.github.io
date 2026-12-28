@@ -70,14 +70,14 @@ section{padding-bottom:44px}h2{font-size:27px}
 @media (prefers-reduced-motion:reduce){button,#toast{transition:opacity 200ms ease,background-color 160ms ease}button:active{transform:none}@starting-style{#toast{opacity:0;transform:translateX(-50%)}}}
 /* 개인 화면 */
 body{--navy:light-dark(#2f66a8,#2c5f9e);--link:light-dark(#255a99,#a9cbf5);--on2:#eaf3ff;--soft:light-dark(#dcebfb,#1b3049)}
-.bar{border:0}main{padding-bottom:60px}#go{margin-top:12px}#body textarea{margin-top:14px;font-size:21px}#body .card{padding-top:28px}#prev{margin-top:28px}#prev h2{font-size:22px}#del{margin-top:22px}
+.bar{border:0}main{padding-bottom:60px}#go{margin-top:12px}#body textarea{margin-top:14px;font-size:21px}#body .card{padding-top:28px}#info{background:var(--soft);border-radius:8px;padding:16px 18px;margin-top:24px;font-size:20px;line-height:1.6}#info b{color:var(--link)}#prev{margin-top:28px}#prev h2{font-size:22px}#del{margin-top:22px}
 @media (min-width:900px){.in{max-width:720px}#prev .chat{margin-top:12px}}
 </style></head><body>
 <header><div class="in top"><img src="../pray/logo.png" width="323" height="75" alt="기독교대한감리회 예수님의사람들교회"><h1>2027 여선교회 기도제목</h1></div></header>
 <main class="in"><div class="tod"><strong id="who">불러오는 중이에요</strong><span id="day">잠시만 기다려 주세요.</span></div>
-<div id="body" hidden><div class="card"><h2 id="tt">기도제목을 적어 주세요</h2><p class="hint" id="help">편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.</p>
-<textarea id="tx" rows="6" maxlength="2500" aria-labelledby="tt" aria-describedby="help safe" placeholder="예) 가족이 모두 건강하길"></textarea><button id="go" class="pri big">보내기</button>
-<p class="hint" id="safe" style="margin-top:14px">적으신 내용은 여선교회 단톡방에서 함께 나눠요. 비밀로 하고 싶은 이야기는 빼고 적어 주세요.</p></div>
+<div id="body" hidden><p id="info"></p><div class="card"><h2 id="tt">기도제목을 적어 주세요</h2><p class="hint" id="help">편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.</p>
+<textarea id="tx" rows="6" maxlength="2500" aria-labelledby="tt" aria-describedby="help safe" placeholder="예) 가족이 모두 건강하길"></textarea><button id="go" class="pri big">저장하기</button>
+<p class="hint" id="safe" style="margin-top:14px">단톡방에서 모두 함께 보는 글이에요. 비밀로 하고 싶은 이야기는 빼고 적어 주세요.</p></div>
 <div id="prev" hidden><h2>단톡방에는 이렇게 올라가요</h2><div class="chat"><p id="msg" class="bub"></p></div></div><button id="del" class="plain" hidden>적은 내용 지우기</button></div></main>
 <div id="toast" role="status" hidden></div>
 <script src="../pray/data.js?v=3"></script><script src="../pray/remote.js?v=3"></script>
@@ -197,8 +197,8 @@ const key=()=>'gido-'+my+'-'+w,keep=t=>{try{t?localStorage.setItem(key(),t):loca
 const say=(a,b)=>{$('who').textContent=a;$('day').textContent=b;$('body').hidden=true};
 const saved=()=>w&&prays[w]?.member===me.id?prays[w].text||'':'';
 const peek=()=>{const t=$('tx').value.trim(),s=saved();$('prev').hidden=!t;$('msg').textContent=t?'🙏 기도제목\n'+tidy(t):'';
- const same=s&&t===s.trim();$('tt').textContent=same?'잘 받았어요. 감사합니다':'기도제목을 적어 주세요';$('help').textContent=same?'고치고 싶으면 아래 글을 고친 뒤 다시 보내 주세요.':'편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.';
- $('go').textContent=busy?'보내고 있어요':same?'보냈어요':s?'고쳐서 다시 보내기':'보내기';$('go').disabled=busy||!!same;$('del').hidden=!s||busy};
+ const same=s&&t===s.trim();$('tt').textContent=same?'잘 받았어요. 감사합니다':'기도제목을 적어 주세요';$('help').textContent=same?'고치고 싶으면 아래 글을 고친 뒤 다시 저장해 주세요.':'편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.';
+ $('go').textContent=busy?'저장하고 있어요':same?'저장했어요':s?'고친 글 저장하기':'저장하기';$('go').disabled=busy||!!same;$('del').hidden=!s||busy};
 function draw(){
  if(!mready||!pready)return;
  me=members.find(m=>codeOf(m.id)===my);
@@ -207,7 +207,7 @@ function draw(){
  if(w&&n!==w&&typed)return;
  if(!n){w=null;return say(label(me)+'님','올해 기도 차례를 모두 마쳤어요. 함께해 주셔서 감사합니다.')}
  if(n!==w){w=n;typed=false;const k=kept();if(k&&k!==saved()){$('tx').value=k;typed=true}}
- const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('body').hidden=false;
+ const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('info').innerHTML=`<b>기도제목을 미리 받고 있어요.</b><br>적고 저장해 주시면, <b>${d[0]}월 ${d[1]}일 수요일</b>에 말씀기도팀이 단톡방에 공유할 예정이에요.`;$('body').hidden=false;
  if(!typed&&!busy)$('tx').value=saved();peek();
 }
 $('tx').oninput=()=>{typed=$('tx').value.trim()!==saved().trim();keep(typed?$('tx').value:'');peek()};
@@ -215,8 +215,8 @@ $('tx').oninput=()=>{typed=$('tx').value.trim()!==saved().trim();keep(typed?$('t
 const put=async(t,ok)=>{if(busy)return;if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
  busy=true;peek();const o={member:me.id,name:me.name,role:me.role,text:t},c=prays[w]?.close;if(c)o.close=c;
  try{const r=db.doc('prayers/'+w);await(!t&&!c&&auto(w)?.id===me.id?r.delete():r.set(o));prays[w]={...o};typed=false;keep('');busy=false;$('tx').value=t;draw();toast(ok);if(t)scrollTo({top:0,behavior:'smooth'})}
- catch(e){busy=false;peek();toast('보내지 못했어요. 적은 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.')}};
-$('go').onclick=()=>{const t=$('tx').value.trim();if(!t){toast('기도제목을 먼저 적어 주세요.');return $('tx').focus()}put(t,'잘 보냈어요. 감사합니다!')};
+ catch(e){busy=false;peek();toast('저장하지 못했어요. 적은 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.')}};
+$('go').onclick=()=>{const t=$('tx').value.trim();if(!t){toast('기도제목을 먼저 적어 주세요.');return $('tx').focus()}put(t,'저장했어요. 감사합니다!')};
 $('del').onclick=()=>{if(!arm){arm=1;$('del').textContent='정말 지울까요? 한 번 더 눌러 주세요';setTimeout(()=>{arm=0;$('del').textContent='적은 내용 지우기'},4000);return}arm=0;$('del').textContent='적은 내용 지우기';put('','지웠어요.')};
 (async()=>{
  if(!my)return say('링크를 다시 확인해 주세요','공지 담당자에게 받은 링크를 눌러 주세요.');
