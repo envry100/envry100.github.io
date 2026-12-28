@@ -1,0 +1,229 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 여선교회 기도제목 적기</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="description" content="함께 기도할 제목을 적어 주세요.">
+<meta property="og:type" content="website"><meta property="og:title" content="기도제목 적기"><meta property="og:description" content="예수님의사람들교회 여선교회 · 눌러서 기도제목을 적어 주세요."><meta property="og:image" content="https://envry100.github.io/pray/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="icon" href="../pray/icon.png"><link rel="apple-touch-icon" href="../pray/icon.png"><meta name="theme-color" content="#2f66a8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 교회 로고의 남색을 화면의 주인공 자리에 한 번만 크게 쓰고, 나머지는 상자 없이 여백과 글자 크기로 나눠요 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151f);--ink:light-dark(#1b2438,#e9eef8);--sub:light-dark(#4c5872,#b0bcd3);--navy:light-dark(#25365e,#2b3f6e);--on:#fff;--on2:#cddbf5;--link:light-dark(#25365e,#b9cbf0);--soft:light-dark(#e6edf8,#222d44);--chat:light-dark(#c3d3e8,#1b2538);--line:light-dark(#d3dbe9,#323e58);--edge:light-dark(#7486a8,#71829f);--blue:light-dark(#2f5ba6,#8fb2ee);--kakao:#fee500;--red:light-dark(#a3211a,#ffb0a8);--ease-out:cubic-bezier(.23,1,.32,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 로고의 파랑 한 가지로만. 말씀은 가장 짙게, 기도는 더 맑게, 월별 표는 차분하게 */
+body:has(#t-week[aria-selected=true]){--navy:light-dark(#1f3f7a,#29498a);--link:light-dark(#1f3f7a,#b3cdfa);--on2:#d3e3fb;--soft:light-dark(#dfe9f8,#1f2d49)}
+body:has(#t-pray[aria-selected=true]){--navy:light-dark(#2f66a8,#2c5f9e);--link:light-dark(#255a99,#a9cbf5);--on2:#eaf3ff;--soft:light-dark(#dcebfb,#1b3049)}
+body:has(#t-month[aria-selected=true]){--navy:light-dark(#51658a,#465877);--link:light-dark(#435880,#bccae2);--on2:#eef3fb;--soft:light-dark(#e4eaf3,#252f42)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+::selection{background:#fee500;color:#1d1a00}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;caret-color:var(--blue)}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.25;text-wrap:balance}
+.in{max-width:1000px;margin:auto;padding-inline:16px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:54px;padding:8px 18px;border:0;border-radius:8px;background:var(--soft);color:var(--link);cursor:pointer;font-weight:700;line-height:1.3;transition:transform 160ms var(--ease-out),background-color 160ms ease}
+button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:default;transform:none}
+@media (hover:hover) and (pointer:fine){button:not(:disabled):hover{background:color-mix(in srgb,var(--soft),var(--link) 12%)}.pri:not(:disabled):hover{background:color-mix(in srgb,var(--navy),#000 18%)!important}}
+input,textarea,select{width:100%;border:2px solid var(--edge);border-radius:8px;background:var(--bg);padding:10px 13px;min-height:54px}textarea{resize:vertical;line-height:1.55;display:block}::placeholder{color:var(--sub);opacity:1}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.pri{background:var(--navy);color:var(--on)}.big{width:100%;min-height:62px;font-size:22px}.plain{width:100%;margin-top:10px}
+/* 머리 */
+.bar{background:#cbdff6;border-bottom:6px solid var(--navy)}
+header{background:#cbdff6;color:#25365e}.top{padding-block:14px 16px}.top img{mix-blend-mode:multiply;display:block;width:136px;height:auto}
+header h1{font-size:26px;margin-top:8px}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}nav button{border-radius:0;min-height:58px;font-size:21px}#t-week:not([aria-selected=true]){background:#e8f0fb!important;color:#1f3f7a}#t-pray:not([aria-selected=true]){background:#e8f0fb!important;color:#1f3f7a}#t-month:not([aria-selected=true]){background:#e8f0fb!important;color:#1f3f7a}nav button:not([aria-selected=true])+button:not([aria-selected=true]){border-left:2px solid #cbdff6}nav button[role=tab][aria-selected=true][id],nav button[role=tab][aria-selected=true][id]:hover{background:var(--navy)!important;color:#fff}nav button:active{transform:none}nav button:focus-visible{outline-offset:-5px;outline-color:#8fb2ee}
+/* 고른 탭과 이어지는 남색 자리: 오늘 읽을 말씀, 기도할 분 */
+.tod,#state,#v-month>.months{background:var(--navy);color:var(--on);margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%);margin-top:-1px}
+.tod{padding-block:20px 28px}.tod strong{display:block;font-size:38px;line-height:1.22;letter-spacing:-.03em;text-wrap:balance}.tod span{display:block;margin-top:8px;font-size:20px;line-height:1.45;color:var(--on2)}
+#state{font-size:18px;padding-block:14px 0}
+section{padding-bottom:44px}h2{font-size:27px}
+.card{padding-top:30px}.card>h2{margin-bottom:14px}.hint{font-size:18px;color:var(--sub)}.pc{padding-top:0}
+/* 단톡방에 올라갈 모습 그대로 */
+.chat{background:var(--chat);margin:22px calc(50% - 50vw) 0;padding:20px calc(50vw - 50%) 22px}
+.bub{white-space:pre-wrap;background:var(--kakao);color:#1d1a00;border-radius:14px 3px 14px 14px;padding:15px 15px;margin-left:8px;font-size:19px;line-height:1.6}
+/* 줄로만 나눈 목록 */
+.days{border-top:2px solid var(--link);margin-top:12px}
+.day{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}.day b{color:var(--link)}.day small{display:block;font-size:18px;color:var(--sub)}
+.day.now span{font-weight:700}.day.now b::after{content:"오늘";display:block;font-size:18px;color:var(--link)}
+.wn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}#now{grid-column:1/-1}
+.note{margin-top:12px;font-size:18px;font-weight:500;color:var(--red)}
+.f{display:block;font-weight:700;margin-bottom:14px}.f>*{margin-top:4px;font-weight:400}
+#form{background:var(--soft);padding:18px 16px;margin-top:14px;border-radius:8px}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-block:18px 20px}.months button{padding:6px;background:none;color:var(--on)}.months button[aria-pressed=true],.months button[aria-pressed=true]:hover{background:#fff!important;color:#435880}
+.wk{margin-top:32px}.wk h3{font-size:24px}.wk .days{margin:8px 0 12px}.wk button{width:100%}
+#psum h3{font-size:22px;margin:20px 0 8px}.sum{border-top:2px solid var(--link)}
+.sum button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:62px;border-radius:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:10px 12px;font-weight:400}.sum button:active{transform:none;background:var(--soft)}.sum button[aria-pressed=true]{background:var(--soft)}
+.sum strong{font-size:21px}.sum i{font-style:normal;font-weight:700;color:var(--link)}.sum i.ok{font-weight:400;color:var(--sub)}
+.mb{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.mb>b{font-size:22px;color:var(--link)}.mb p{font-weight:700;font-size:22px}.mb p small{font-weight:400;font-size:18px;color:var(--sub)}.mb div>span{font-size:18px;color:var(--sub)}.ed{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}.ed button{padding:6px}
+.pc label{display:block}.pc textarea{margin-top:24px}.pc .show{margin-top:26px}.ask{margin-top:24px}.ask .hint{margin-top:10px}.pc .show .hint{margin-bottom:12px}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:8px;max-width:92vw;width:max-content;font-weight:500;z-index:9;text-align:center;transition:opacity 220ms ease,transform 220ms ease}
+@starting-style{#toast{opacity:0;transform:translate(-50%,14px)}}
+#mgr{background:none;text-decoration:underline;text-underline-offset:5px;font-weight:400}
+@media (max-width:899px){.bar .in{padding:0}.chat~.plain:not([hidden]){margin-top:16px}.chat~.plain~.plain{margin-top:10px}}
+@media (min-width:900px){
+ .in{padding-inline:28px}.top{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;padding-block:20px}header h1{font-size:32px;margin:0}
+ .tod{padding-block:38px 42px}.tod strong{font-size:54px}.tod span{font-size:22px}
+ #v-week>.card,.pc{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:56px;align-items:start}
+ #v-week>.card{grid-template-rows:auto auto auto auto 1fr;padding-top:40px}#v-week>.card>.chat{grid-column:2;grid-row:1/6}#form{grid-column:1/-1}
+ .chat{margin:0;padding:28px;border-radius:8px}.pc .chat{margin-top:16px}.bub{margin-left:60px}
+ .pc{grid-template-rows:auto auto auto auto auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.pc>*{grid-column:1}.pc>.tod{grid-column:1/-1}.pc>.show{grid-column:2;grid-row:2/8}
+ #plist{padding-top:44px}.months{grid-template-columns:repeat(12,1fr)}
+}
+@media (prefers-reduced-motion:reduce){button,#toast{transition:opacity 200ms ease,background-color 160ms ease}button:active{transform:none}@starting-style{#toast{opacity:0;transform:translateX(-50%)}}}
+/* 개인 화면 */
+body{--navy:light-dark(#2f66a8,#2c5f9e);--link:light-dark(#255a99,#a9cbf5);--on2:#eaf3ff;--soft:light-dark(#dcebfb,#1b3049)}
+.bar{border:0}main{padding-bottom:60px}#go{margin-top:12px}#body textarea{margin-top:14px;font-size:21px}#body .card{padding-top:28px}#prev{margin-top:28px}#prev h2{font-size:22px}#del{margin-top:22px}
+@media (min-width:900px){.in{max-width:720px}#prev .chat{margin-top:12px}}
+</style></head><body>
+<header><div class="in top"><img src="../pray/logo.png" width="323" height="75" alt="기독교대한감리회 예수님의사람들교회"><h1>2027 여선교회 기도제목</h1></div></header>
+<main class="in"><div class="tod"><strong id="who">불러오는 중이에요</strong><span id="day">잠시만 기다려 주세요.</span></div>
+<div id="body" hidden><div class="card"><h2 id="tt">기도제목을 적어 주세요</h2><p class="hint" id="help">편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.</p>
+<textarea id="tx" rows="6" maxlength="2500" aria-labelledby="tt" aria-describedby="help safe" placeholder="예) 가족이 모두 건강하길"></textarea><button id="go" class="pri big">보내기</button>
+<p class="hint" id="safe" style="margin-top:14px">적으신 내용은 여선교회 단톡방에서 함께 나눠요. 비밀로 하고 싶은 이야기는 빼고 적어 주세요.</p></div>
+<div id="prev" hidden><h2>단톡방에는 이렇게 올라가요</h2><div class="chat"><p id="msg" class="bub"></p></div></div><button id="del" class="plain" hidden>적은 내용 지우기</button></div></main>
+<div id="toast" role="status" hidden></div>
+<script src="../pray/data.js?v=3"></script><script src="../pray/remote.js?v=3"></script>
+<script>{
+const $=i=>document.getElementById(i);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dt=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
+const add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const md=s=>{const d=dt(s);return[d.getMonth()+1,d.getDate()]};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const W=Object.keys(M),daysOf=w=>WD.map((_,i)=>add(w,i)),inY=s=>s in D;
+const PW=W.filter(w=>inY(add(w,2))),wed=w=>add(w,2),pmOf=w=>md(wed(w))[0],nth=w=>Math.ceil(md(wed(w))[1]/7);
+const ALL={id:'all',name:'온 회원',role:'함께 기도'};
+const today=()=>iso(new Date());
+let members=[],prays={},mready=false,pready=false;const dirty={};
+const auto=w=>!inY(wed(w))||!members.length?null:nth(w)>4?ALL:members[((pmOf(w)-1)*4+nth(w)-1)%members.length];
+const pick=w=>{const p={...prays[w],...dirty[w]};return p.name?{id:p.member,name:p.name,role:p.role||''}:auto(w)};
+const label=m=>`${m.name} ${m.role}`.trim();
+/* 개인 링크 주소: 회원마다 다른 여섯 글자. 이름은 주소에 들어가지 않아요 */
+const codeOf=id=>{let a=2166136261,b=5381;for(const c of 'yes-gido-2027:'+id){a=Math.imul(a^c.charCodeAt(0),16777619)>>>0;b=(Math.imul(b,33)^c.charCodeAt(0))>>>0}for(let i=0;i<4;i++){a=Math.imul(a^a>>>15^b,2246822519)>>>0;b=Math.imul(b^b>>>13^a,3266489917)>>>0}return((a*2097152+(b>>>11))%2176782336).toString(36).padStart(6,'0')};
+/* 낱말로만 적힌 기도제목을 말하듯 풀어 써요: 가족 화목 → 가족이 화목하길. 뜻이 분명하지 않으면 '~을 위해'로만 바꿔요 */
+const speak=(()=>{
+ const last=w=>w.charCodeAt(w.length-1)-0xAC00,ko=w=>{const c=last(w);return c>=0&&c<11172},bat=w=>last(w)%28>0;
+ const j=(w,a,b)=>w+(bat(w)?a:b),sub=w=>/(^|\s)(저|나|제)$/.test(w)?w.replace(/(저|나|제)$/,x=>x==='나'?'내가':'제가'):j(w,'이','가'),obj=w=>j(w,'을','를');
+ const ELD=/(어머니|아버지|부모님|할머니|할아버지|어머님|아버님|장인|장모|엄마|아빠|[가-힣]님)$/;
+ const MAN=/^(저|나|본인|우리|저희|제|큰|작은|둘째|셋째|첫째|막내|가족|온가족|식구들?|가정|남편|아내|신랑|부부|아들|딸|큰아들|작은아들|막내아들|큰딸|작은딸|막내딸|며느리|사위|자녀들?|아이들?|아이|애들|손주들?|손자|손녀|조카|동생|남동생|여동생|언니|오빠|형|누나|형제들?|자매|친정|시댁|친구|청년들?|성도들?|교우들?|환우들?)$/;
+ const man=w=>MAN.test(w)||ELD.test(w)||/(아들|딸|아이|자녀|손주|동생)$/.test(w);
+ const WHEN=/^(새해|올해|내년|이번 ?달|이번 ?주|매일|날마다|매주|함께|꼭|다시|(첫|둘|셋|넷)째는)$/;
+ const HA='화목 건강 강건 평안 형통 행복 화평 안전 무탈 순산 승진 성공 금연 금주 화해 순종 동행 부흥 성장 성숙 승리 졸업 쾌유 쾌차 전역 제대 독립 연합'.split(' ');
+ const BE={회복:'회복되',치유:'치유되',치료:'잘 치료되',완치:'완치되',해결:'해결되',안정:'안정되',복음화:'복음화되',개선:'개선되',완화:'완화되',구원:'구원받',번창:'번창하',하나됨:'하나되',응답:'응답되'};
+ const OB={완독:'완독하',통독:'통독하',묵상:'묵상하',극복:'극복하',마무리:'잘 마무리하',준비:'잘 준비하',시험:'잘 보',면접:'잘 보',수능:'잘 보',이사:'잘 마치',배우자:'만나'};
+ const TO={취업:'취업하',합격:'합격하',입학:'입학하',적응:'잘 적응하',정착:'잘 정착하',취직:'취직하'};
+ const GO='수술 사업 장사 농사 재활 재판'.split(' ');
+ const SICK=/((?:치매|감기|독감|통증|당뇨|고혈압|디스크|관절염|몸살|두통|요통|(?:우울|불면|불안|공황|후유|합병|어지럼)증|(?:위|폐|간|장|비|피부|기관지)염|(?:위|폐|간|유방|대장|갑상선|췌장|전립선|혈액)?암))$/,GIFT=/^(지혜|용기|힘|인내|분별력|담대함)$/;
+ const ALL_N=[...HA,...Object.keys(BE),...Object.keys(OB),...Object.keys(TO),...GO,'생활','검사'].sort((a,b)=>b.length-a.length);
+ const ADV={빠른:'빨리',완전한:'완전히',온전한:'온전히',신속한:'신속히',무사한:'무사히'};
+ const gil=(v,e)=>e?(/(받|있|않)$/.test(v)?v+'으시길':v+'시길'):v+'길';
+ return s=>{
+  s=s.trim().replace(/(도록|기를)$/,x=>x==='도록'?'길':'길').replace(/(하|되|받|가|오|보|키|찾|나|니|낫|끊|있|살|않|리|읽|쓰|지)기$/,(x,a,i,t)=>/(아기|이야기|감기|위기|용기|경기|시기|나기|보기|가기|오기|자기|지기)$/.test(t)&&!/(하|되)기$/.test(t)?x:a+'길');
+  const lead=(s.match(/^\([^)]*\)\s*/)||[''])[0];let b=s.slice(lead.length);
+  const wi=/(을|를) 위해서?$/.test(b);b=b.replace(/(을|를) 위해서?$/,'').replace(new RegExp('('+ALL_N.join('|')+')(이요|요|이에요|예요)$'),'$1');
+  if(!ko(b)||/[.!?,]/.test(b)||b.length>26||/(다|요|길|소서|위해|위해서|고|서|며|면|히|게|줘|오|까|데|은|는|이|가|을|를|에|도)$/.test(b)&&!ALL_N.some(n=>b.endsWith(n))&&!man(b.split(' ').pop()))return s;
+  const keep=lead+obj(b)+' 위해',n=ALL_N.find(x=>b.endsWith(x));
+  const z=b.split(' '),g=z.pop();
+  if(SICK.test(b))return lead+sub(b.replace(/의 /g,' '))+' 나아지길';
+  const mate=b.match(/^(?:(.*) )?((?:좋은|믿음의|신실한) (?:배우자|짝))$/);
+  if(mate)return lead+(mate[1]?(man(mate[1].split(' ').pop())?sub(mate[1]):mate[1])+' ':'')+obj(mate[2])+' 만나길';
+  if(/^(믿음|신앙|재정)$/.test(g)&&z.every(x=>man(x.replace(/의$/,''))))return lead+sub(b.replace(/의 /g,' '))+(g==='재정'?' 채워지길':' 자라길');
+  if(GIFT.test(g)&&z.every(x=>man(x.replace(/(에게|의)$/,''))))return lead+(z.length?z.join(' ').replace(/(에게|의)$/,'')+'에게 ':'')+obj(g)+' 주시길';
+  if(g==='충만'&&z.length)return lead+j(z.join(' '),'으로','로').replace(/([가-힣])으로$/,(x,c)=>(c.charCodeAt(0)-0xAC00)%28===8?c+'로':x)+' 충만하길';
+  if(!n)return keep;
+  let p=b.slice(0,-n.length);
+  if(p&&!p.endsWith(' ')&&n!=='생활'){if(!man(p.split(' ').pop())&&!/(교회|믿음|신앙|성경|가정|사업장|직장|재정|관계)$/.test(p))return keep}
+  p=p.trim();let ws=p?p.split(/\s+/):[],adv='';
+  if(ws.length&&ADV[ws[ws.length-1]])adv=ADV[ws.pop()]+' ';
+  if(ws.length)ws[ws.length-1]=ws[ws.length-1].replace(/(..)의$/,'$1');
+  const w=ws[ws.length-1]||'';p=ws.join(' ');
+  if(/(과|와|및)$/.test(w)&&!man(w)||/(른|운|한|는|된|진)$/.test(w)&&!man(w))return keep;
+  if(ws.length&&!ko(w)&&!'시험면접수능검사수술이사'.includes(n))return keep;
+  const who=()=>{let k=0;while(k<ws.length&&(man(ws[k])||WHEN.test(ws[k])))k++;return k};
+  const front=a=>{const t=a.filter(x=>WHEN.test(x)).map(x=>x==='새해'?'새해에':x),m=a.filter(x=>!WHEN.test(x));return[...t,...(m.length?[sub(m.join(' '))]:[])].join(' ')};
+  const eld=x=>ELD.test(x),J=(...a)=>lead+a.filter(Boolean).join(' ');
+  if(HA.includes(n)||BE[n]){const v=BE[n]||n+'하';if(!w)return J(adv+gil(v));if(/적$/.test(w))return J(p+'으로',adv+gil(v));const k=who();
+   return k===ws.length?J(front(ws),adv+gil(v,eld(w))):J(sub(p),adv+gil(v))}
+  const k=who();
+  if(k===ws.length&&(OB[n]||TO[n])){const s0=front(ws);return TO[n]?J(s0,adv+gil(TO[n],eld(w))):J(s0,obj(n),adv+gil(OB[n],eld(w)))}
+  const F=front(ws.slice(0,k)),R=ws.slice(k).join(' '),e=k&&eld(ws[k-1]);
+  if(TO[n])return J(F,R+'에',adv+gil(TO[n],e));
+  if(OB[n])return/^(시험|면접|수능|이사)$/.test(n)?J(F,(R?R+' ':'')+obj(n),gil(OB[n],e)):J(F,obj(R),adv+gil(OB[n],e));
+  if(n==='검사')return J((p?p+' ':'')+'검사 결과가 좋길');
+  if(n==='생활'){const at=b.endsWith(' 생활')?' ':'';return J(F,(R?R+at:'')+'생활을 잘 하길')}
+  return J((p?p+' ':'')+j(n,'이','가')+' 잘 되길');
+ };
+})();
+/* 받은 기도제목을 카톡용으로 정리: 인사말을 빼고 항목마다 •를 붙여요. 사정을 지어내지는 않아요 */
+const tidy=raw=>{
+ const text=String(raw).replace(/[\u200b\ufeff]/g,'').replace(/\r/g,'').replace(/[ㅠㅜㅎㅋ]+|\^{2,}/g,' ').replace(/~{2,}/g,'~').replace(/[ \t\u00a0]+/g,' ').trim();if(!text)return'';
+ const END='(?:[\\s.,!~^ㅎㅋㅠㅜ🙏💚❤️♥☺😊🙇]*)$',re=(a,f)=>new RegExp(a,f||'u');
+ const trimEnd=s=>s.replace(re('[\\s.,!~^ㅎㅋㅠㅜ🙏💚❤️♥☺😊🙇]+$'),'').trim();
+ const WHO='(?:여러분|회장님|총무님|목사님|사모님|집사님들?|권사님들?|회원님들?|[가-힣]{2,4} ?(?:집사|권사)(?:님)?(?:입니다|이에요|예요)?)';
+ const PRAY='(?:(?:함께|꼭|많이|간절히|계속|늘|같이) )*(?:중보 ?)?기도(?:를|도)? ?(?:좀 |꼭 |많이 |함께 )*(?:부탁 ?(?:드립니다|드려요|드릴게요|드리겠습니다|해요|합니다)|해 ?(?:주세요|주십시오|줘요|줘|주시길|주시기를|주시면 감사하겠습니다|주시기 바랍니다|주시길 바랍니다|주시면 좋겠어요)|합니다|드립니다|바랍니다|요청 ?(?:합니다|드립니다))';
+ const skip=[re('^(?:(?:안녕하세요|안녕하십니까|샬롬|할렐루야|평안하세요|네|넵)[\\s,.!~^]*)+(?:'+WHO+'[\\s,.!~^]*)*$'),re('^'+WHO+'$'),
+  re('^(?:(?:항상|늘|정말|너무|미리|모두) )*(?:감사합니다|감사해요|감사드립니다|감사드려요|고맙습니다|고마워요|수고하세요|수고 ?많으십니다|사랑합니다|아멘)$'),re('^'+PRAY+'$'),re('^(?:주님 안에서 |주 안에서 )?(?:문안|인사) ?(?:드립니다|드려요)$'),
+  re('^(?:저의|제|저희|우리)? ?(?:이번 ?(?:주|달) )?기도 ?제목(?:은|입니다|이에요|이예요|(?:을|를)? ?(?:보내드려요|보내드립니다|보냅니다|올립니다|드립니다))?(?: ?(?:다음과|아래와) 같(?:습니다|아요))?[:：]?$')];
+ const hi=re('^(?:(?:안녕하세요|안녕하십니까|샬롬|할렐루야|평안하세요)[\\s,.!~^]*(?:(?:여러분|회장님|총무님|집사님들?|권사님들?|회원님들?|[가-힣]{2,4} ?(?:집사|권사)(?:입니다|이에요|예요))[\\s,.!~^]*)*)(?=\\S)');
+ const clean=s=>{s=s.replace(hi,'').replace(/^(?:집사님들?|권사님들?|회장님|총무님)[ ,.!^]*[~!,^.]+\s*(?=\S)/,'').replace(/^(?:[-–—*•·▪■◦○●✔✓☑→▶※]\s*)+/u,'').replace(/^(?:그리고|또한|또|마지막으로|아울러)[\s,]+/,'');
+  const p=s.replace(/^(?:저의|제|저희)? ?기도 ?제목(?:은|\s*[:：])\s+/u,'');s=trimEnd(p).replace(/(주|게 하)시고$/,'$1시길');if(p.length<s.length+9&&s.length<20&&/입니다$/.test(s)&&!skip.some(r=>r.test(s)))s=s.replace(/ ?입니다$/,'');
+  if(!s||skip.some(r=>r.test(s)))return'';
+  s=s.replace(/(도록|기를|길) ?(?:입니다|이에요|예요)$/,'$1').replace(/(\S)이고요$/,'$1');
+  const m=s.match(re('^(.*?(?:도록|위해|위해서|위하여|기를|시길|하길|되길|있길|하게|되게))[\\s,]+'+PRAY+'$'));return m&&!(m[1].length<7&&/위해서?$/.test(m[1]))?m[1].trim():s};
+ let t=text.replace(/\s*([①-⑳])\s*/g,(x,c)=>`\n${c.charCodeAt(0)-9311}) `);
+ if(/(?:^|\s)1\s?[.)]\s?\D/.test(t)&&/\s2\s?[.)]\s?\D/.test(t)){let k=1;t=t.replace(/(^|\s)(\d{1,2})\s?[.)]\s?(?=\D)/g,(x,a,n)=>+n===k?(k++,`\n${n}) `):x)}
+ const cut=line=>line.replace(/([.!?])\s+/g,'$1\n').replace(/((?:주세요|주십시오|주소서|하소서|드려요|드립니다|합니다|입니다|습니다|바랍니다|이에요|예요|어요|아요|해요|데요|구요|고요|줘)[~^!🙏]*)\s+(?=\S)/gu,'$1\n').replace(/(도록|기를|시길|하길|되길|위해|위해서)\s*,\s*(?=\S)/g,'$1\n').replace(/(도록|기를|시길|하길|되길)\s+(그리고|또한|또)\s+/g,'$1\n').replace(/((?:주|게 하)시고)[\s,]+(?=\S)/g,'$1\n').replace(/(도록|기를|시길|하길|되길)\s+(?=(?:\S+\s){0,2}\S+(?:이|가|은|는|도|의)\s.*(?:도록|기를|시길|하길|되길|게 해))/g,'$1\n').replace(/\s+\/\s+/g,'\n').split('\n');
+ const out=[];let num=false;
+ const put=s=>{const a=cut(s).map(clean).filter(Boolean);if(a.length)out.push(a.map((x,i)=>i<a.length-1&&/(다|요)$/.test(x)?x+'.':x).join(' '))};
+ for(let line of t.split('\n')){line=line.trim();if(!line)continue;
+  const n=line.match(/^\d{1,2}[.)]\s*(.*)$/);
+  if(n){num=true;put(n[1]);continue}
+  if(num&&out.length&&clean(line)&&!/^[-–*•·▪]/.test(line)){out[out.length-1]+=' '+clean(line);continue}
+  if(/^[[<〈【(]?[^.,!?]{1,14}[\]>〉】)]?\s?[:：]$/.test(line)||/^[[<〈【][^\]>〉】]{1,14}[\]>〉】]$/.test(line)){const h=line.replace(/[[\]<>〈〉【】:：]/g,'').trim();if(!skip.some(r=>r.test(h))&&!/^기도 ?제목$/.test(h))out.push('#'+h);num=false;continue}
+  /* 줄바꿈 없이 이어 쓴 글은 문장마다 나누되, 사정을 설명한 문장은 뒤의 부탁과 묶어요 */
+  const parts=cut(line);
+  let hold='';
+  for(const p of parts){const c=clean(p);if(!c)continue;
+   const ask=/(도록|기도|주세요|주십시오|주시|하시고|하시길|좋겠|소서|기를|길$|바랍|바라|원합|원해|소망|부탁|위해)/.test(p),full=/(다|요)[\s.!~^]*$/.test(p);
+   if(!ask&&full&&!/[고구]요[\s.!~^]*$/.test(p))hold+=(hold?' ':'')+c+'.';else{out.push(hold?hold+' '+c:c);hold=''}}
+  if(hold)out.push(trimEnd(hold));
+ }
+ let list=out.flatMap(s=>{const a=s.replace(/(을|를) 위해서?$/,'').split(/\s*,\s*/);return a.length>1&&!/[.!?]/.test(s)&&a.every(x=>x.length>1&&x.length<=14&&!/(고|며|서|면|는|은|데|도록|위해|요|다)$/.test(x))?a:[s]});
+ if(!list.length)list=[trimEnd(text)||text];
+ return list.map(s=>s[0]==='#'?`\n[${s.slice(1)}]`:'• '+speak(s)).join('\n').trim();
+};
+let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
+const my=(location.search.slice(1).match(/^[a-z0-9]{6}/)||[''])[0];
+let db=null,me=null,w=null,typed=false,busy=false,arm=0;
+const key=()=>'gido-'+my+'-'+w,keep=t=>{try{t?localStorage.setItem(key(),t):localStorage.removeItem(key())}catch{}},kept=()=>{try{return localStorage.getItem(key())||''}catch{return''}};
+const say=(a,b)=>{$('who').textContent=a;$('day').textContent=b;$('body').hidden=true};
+const saved=()=>w&&prays[w]?.member===me.id?prays[w].text||'':'';
+const peek=()=>{const t=$('tx').value.trim(),s=saved();$('prev').hidden=!t;$('msg').textContent=t?'🙏 기도제목\n'+tidy(t):'';
+ const same=s&&t===s.trim();$('tt').textContent=same?'잘 받았어요. 감사합니다':'기도제목을 적어 주세요';$('help').textContent=same?'고치고 싶으면 아래 글을 고친 뒤 다시 보내 주세요.':'편하게 쓰시면 돼요. 여러 가지면 줄을 바꿔 적어 주세요.';
+ $('go').textContent=busy?'보내고 있어요':same?'보냈어요':s?'고쳐서 다시 보내기':'보내기';$('go').disabled=busy||!!same;$('del').hidden=!s||busy};
+function draw(){
+ if(!mready||!pready)return;
+ me=members.find(m=>codeOf(m.id)===my);
+ if(!me)return say('링크를 다시 확인해 주세요','받으신 링크를 끝까지 눌러 여셨는지 봐 주세요. 그래도 안 되면 공지 담당자에게 말씀해 주세요.');
+ const n=PW.find(x=>wed(x)>=today()&&pick(x)?.id===me.id);
+ if(w&&n!==w&&typed)return;
+ if(!n){w=null;return say(label(me)+'님','올해 기도 차례를 모두 마쳤어요. 함께해 주셔서 감사합니다.')}
+ if(n!==w){w=n;typed=false;const k=kept();if(k&&k!==saved()){$('tx').value=k;typed=true}}
+ const d=md(wed(w));$('who').textContent=label(me)+'님';$('day').textContent=(wed(w)===today()?'오늘, ':'')+`${d[0]}월 ${d[1]}일 수요일에 함께 기도할게요.`;$('body').hidden=false;
+ if(!typed&&!busy)$('tx').value=saved();peek();
+}
+$('tx').oninput=()=>{typed=$('tx').value.trim()!==saved().trim();keep(typed?$('tx').value:'');peek()};
+/* 순서가 바뀌었을 수 있어 보내기 직전에 내 차례가 맞는지 다시 봐요 */
+const put=async(t,ok)=>{if(busy)return;if(!w||pick(w)?.id!==me.id){typed=false;toast('기도 날짜가 바뀌었어요. 다시 확인해 주세요.');return draw()}
+ busy=true;peek();const o={member:me.id,name:me.name,role:me.role,text:t},c=prays[w]?.close;if(c)o.close=c;
+ try{const r=db.doc('prayers/'+w);await(!t&&!c&&auto(w)?.id===me.id?r.delete():r.set(o));prays[w]={...o};typed=false;keep('');busy=false;$('tx').value=t;draw();toast(ok);if(t)scrollTo({top:0,behavior:'smooth'})}
+ catch(e){busy=false;peek();toast('보내지 못했어요. 적은 글은 그대로 있으니 잠시 뒤 다시 눌러 주세요.')}};
+$('go').onclick=()=>{const t=$('tx').value.trim();if(!t){toast('기도제목을 먼저 적어 주세요.');return $('tx').focus()}put(t,'잘 보냈어요. 감사합니다!')};
+$('del').onclick=()=>{if(!arm){arm=1;$('del').textContent='정말 지울까요? 한 번 더 눌러 주세요';setTimeout(()=>{arm=0;$('del').textContent='적은 내용 지우기'},4000);return}arm=0;$('del').textContent='적은 내용 지우기';put('','지웠어요.')};
+(async()=>{
+ if(!my)return say('링크를 다시 확인해 주세요','공지 담당자에게 받은 링크를 눌러 주세요.');
+ const slow=setTimeout(()=>say('연결이 늦어지고 있어요','인터넷이 되는지 보고 이 화면을 다시 열어 주세요.'),12000);
+ db=await window.claude.use('db');clearTimeout(slow);
+ db.collection('members').onSnapshot(s=>{members=s.docs.map(x=>{const d=x.data();return{id:x.id,name:String(d.name??''),role:String(d.role??''),order:+d.order||0}}).sort((a,b)=>a.order-b.order);mready=true;draw()});
+ db.collection('prayers').onSnapshot(s=>{prays={};s.docs.forEach(x=>prays[x.id]=x.data());pready=true;draw()});
+ setInterval(()=>{if(!typed)draw()},60000);
+})();
+}</script></body></html>

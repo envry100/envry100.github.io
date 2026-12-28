@@ -68,7 +68,7 @@ section{padding-bottom:44px}h2{font-size:27px}
 .sum button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:62px;border-radius:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:10px 12px;font-weight:400}.sum button:active{transform:none;background:var(--soft)}.sum button[aria-pressed=true]{background:var(--soft)}
 .sum strong{font-size:21px}.sum i{font-style:normal;font-weight:700;color:var(--link)}.sum i.ok{font-weight:400;color:var(--sub)}
 .mb{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.mb>b{font-size:22px;color:var(--link)}.mb p{font-weight:700;font-size:22px}.mb p small{font-weight:400;font-size:18px;color:var(--sub)}.mb div>span{font-size:18px;color:var(--sub)}.ed{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}.ed button{padding:6px}
-.pc label{display:block}.pc textarea{margin-top:24px}.pc .show{margin-top:26px}.pc .show .hint{margin-bottom:12px}
+.pc label{display:block}.pc textarea{margin-top:24px}.pc .show{margin-top:26px}.ask{margin-top:24px}.ask .hint{margin-top:10px}.pc .show .hint{margin-bottom:12px}
 #toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:8px;max-width:92vw;width:max-content;font-weight:500;z-index:9;text-align:center;transition:opacity 220ms ease,transform 220ms ease}
 @starting-style{#toast{opacity:0;transform:translate(-50%,14px)}}
 #mgr{background:none;text-decoration:underline;text-underline-offset:5px;font-weight:400}
@@ -79,7 +79,7 @@ section{padding-bottom:44px}h2{font-size:27px}
  #v-week>.card,.pc{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:56px;align-items:start}
  #v-week>.card{grid-template-rows:auto auto auto auto 1fr;padding-top:40px}#v-week>.card>.chat{grid-column:2;grid-row:1/6}#form{grid-column:1/-1}
  .chat{margin:0;padding:28px;border-radius:8px}.pc .chat{margin-top:16px}.bub{margin-left:60px}
- .pc{grid-template-rows:auto auto auto auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.pc>*{grid-column:1}.pc>.tod{grid-column:1/-1}.pc>.show{grid-column:2;grid-row:2/7}
+ .pc{grid-template-rows:auto auto auto auto auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.pc>*{grid-column:1}.pc>.tod{grid-column:1/-1}.pc>.show{grid-column:2;grid-row:2/8}
  #plist{padding-top:44px}.months{grid-template-columns:repeat(12,1fr)}
 }
 @media (prefers-reduced-motion:reduce){button,#toast{transition:opacity 200ms ease,background-color 160ms ease}button:active{transform:none}@starting-style{#toast{opacity:0;transform:translateX(-50%)}}}
@@ -94,7 +94,7 @@ section{padding-bottom:44px}h2{font-size:27px}
 </section>
 <section id="v-month" hidden><div id="mbar" class="months" aria-label="월 선택"></div><div id="mlist"></div></section>
 <section id="v-pray" hidden>
-<div id="pcards"></div><div class="card" id="plist"><h2>기도 차례</h2><div class="wn"><button id="pb">이전 달</button><button id="pn">다음 달</button></div><p class="hint" id="psub"></p><div id="psum"></div></div><div class="card" id="mbox" hidden><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
+<div id="pcards"></div><div class="card" id="plist"><h2>기도 차례</h2><div class="wn"><button id="pb">이전 달</button><button id="pn">다음 달</button></div><p class="hint" id="psub"></p><div id="psum"></div></div><div class="card" id="mbox" hidden><h2>개인 링크</h2><p class="hint">이름을 누르면 그분만 쓰는 링크를 보낼 수 있어요. 한 번 받은 링크는 올해 내내 쓰실 수 있어요.</p><div id="links" class="sum" style="margin:12px 0 26px"></div><button id="medit" class="plain" style="margin:0"></button><div id="mwrap" hidden><p class="hint" style="margin-top:14px">위에서부터 차례로 한 달에 네 분씩 정해집니다.</p><div id="mems"></div><button id="madd" class="plain">회원 추가하기</button></div></div>
 </section>
 <button id="mgr" class="plain" hidden style="margin:0 0 50px;color:var(--sub);font-size:18px"></button></main><div id="cbox" role="dialog" aria-label="문구 직접 복사" hidden style="position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px"><div style="background:var(--bg);border-radius:8px;padding:18px;width:100%;max-width:560px"><p class="hint">아래 글을 길게 눌러 <b>모두 선택</b>한 뒤 <b>복사</b>를 눌러 주세요.</p><textarea id="ctext" rows="9" readonly></textarea><button id="cclose" class="plain">닫기</button></div></div><div id="toast" role="status" hidden></div>
 <script src="data.js?v=3"></script><script src="remote.js?v=3"></script>
@@ -123,6 +123,8 @@ const read=(w,d)=>over[w]?.days?.[d]??D[d];
 const auto=w=>!inY(wed(w))||!members.length?null:nth(w)>4?ALL:members[((pmOf(w)-1)*4+nth(w)-1)%members.length];
 const pick=w=>{const p={...prays[w],...dirty[w]};return p.name?{id:p.member,name:p.name,role:p.role||''}:auto(w)};
 const label=m=>`${m.name} ${m.role}`.trim();
+/* 개인 링크 주소: 회원마다 다른 여섯 글자. 이름은 주소에 들어가지 않아요 */
+const codeOf=id=>{let a=2166136261,b=5381;for(const c of 'yes-gido-2027:'+id){a=Math.imul(a^c.charCodeAt(0),16777619)>>>0;b=(Math.imul(b,33)^c.charCodeAt(0))>>>0}for(let i=0;i<4;i++){a=Math.imul(a^a>>>15^b,2246822519)>>>0;b=Math.imul(b^b>>>13^a,3266489917)>>>0}return((a*2097152+(b>>>11))%2176782336).toString(36).padStart(6,'0')};
 const ptx=w=>dirty[w]?.text??prays[w]?.text??'';
 /* 낱말로만 적힌 기도제목을 말하듯 풀어 써요: 가족 화목 → 가족이 화목하길. 뜻이 분명하지 않으면 '~을 위해'로만 바꿔요 */
 const speak=(()=>{
@@ -225,12 +227,15 @@ const pmessage=w=>{const m=pick(w),d=md(wed(w));return[`${HEAD}\n수요 기도 �
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
 /* 복사: 브라우저마다 되는 방식이 달라 두 가지를 모두 시도하고, 다 막히면 글을 직접 고르는 창을 띄워요 */
 const oldCopy=t=>{const a=el('textarea',{value:t});a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok};
-const copy=async t=>{let p=null;try{p=navigator.clipboard?.writeText(t)}catch{}const a=oldCopy(t);let b=false;if(p)b=await Promise.race([p.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),1500))]);
- if(a||b)return toast('복사했어요! 단톡방에 붙여 넣으세요.');$('cbox').hidden=false;$('ctext').value=t;$('ctext').focus();$('ctext').select()};
+const copy=async(t,ok='복사했어요! 단톡방에 붙여 넣으세요.')=>{let p=null;try{p=navigator.clipboard?.writeText(t)}catch{}const a=oldCopy(t);let b=false;if(p)b=await Promise.race([p.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),1500))]);
+ if(a||b)return toast(ok);$('cbox').hidden=false;$('ctext').value=t;$('ctext').focus();$('ctext').select()};
 const share=async t=>{try{await navigator.share({text:t})}catch(e){if(e?.name!=='AbortError')copy(t)}};
 /* 카카오톡 안에서 열린 창에는 공유 기능이 없어요: 글을 복사해 두고 휴대폰의 원래 브라우저로 열어서 보내게 해요 */
 const KT=/KAKAOTALK/i.test(navigator.userAgent),PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const send=(t,at)=>{if(navigator.share)return share(t);if(!KT)return copy(t);oldCopy(t);toast('인터넷 창으로 옮겨 갈게요. 거기서 한 번 더 눌러 주세요.');setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+'#send-'+at)},900)};
+const nextOf=m=>PW.find(w=>wed(w)>=today()&&pick(w)?.id===m.id);
+const askText=(m,w)=>{const d=w&&md(wed(w));return`${HEAD}\n${label(m)}님, 안녕하세요.\n${d?`${d[0]}월 ${d[1]}일 수요일은 ${label(m)}님을 위해 함께 기도하는 날이에요. `:''}아래 링크를 누르고 기도제목을 적어 주세요.\n\n${location.origin}/gido/?${codeOf(m.id)}\n\n${label(m)}님만 쓰시는 링크예요.`};
+const ask=(m,w)=>{const t=askText(m,w);PHONE&&navigator.share?share(t):copy(t,`복사했어요! ${label(m)}님 카톡에 붙여 넣으세요.`)};
 const shareBtn=(f,at)=>el('button',{className:'plain sh',textContent:'카톡으로 바로 보내기',hidden:!PHONE,onclick:()=>send(f(),at())});
 const point=()=>setTimeout(()=>{const b=[...document.querySelectorAll('.sh')].find(x=>x.offsetParent);if(!b)return;b.scrollIntoView({block:'center'});b.style.cssText='outline:5px solid var(--blue);outline-offset:4px';toast('‘카톡으로 바로 보내기’를 눌러 주세요.')},400);
 const fail=e=>{if(e?.code==='invalid_argument'){write=false;draw()}toast(e?.code==='invalid_argument'?'수정 권한이 없어 저장되지 않았어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')};
@@ -262,7 +267,7 @@ function drawPray(){
  $('pb').parentElement.hidden=!mgr;$('pb').disabled=pm<2;$('pn').disabled=pm>11;
  const ok=mready&&pready&&members.length>0;ws=turns();
  $('psum').hidden=$('pcards').hidden=!ok;$('mbox').hidden=!ok||!write||!mgr;
- $('psub').textContent=ok?(write?'이름을 누르면 그분의 기도제목을 적을 수 있어요.':'함께 기도할 순서예요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
+ $('psub').textContent=ok?(write?'이름을 누르면 링크를 보내거나 기도제목을 적을 수 있어요.':'함께 기도할 순서예요.'):mready&&pready?'기도제목 칸은 준비 중이에요. 곧 열립니다.':'불러오는 중이에요.';
  if(!ok)return;
  if(!ws.length)$('psub').textContent='올해 기도 차례를 모두 마쳤어요. 감사합니다.';
  if(!ws.includes(sel))sel=ws.find(w=>wed(w)>=today())||ws[0];
@@ -278,6 +283,7 @@ function card(w){
  const leave=()=>{if(dirty[w]){clearTimeout(tm);savePray(w)}setTimeout(drawPray)};
  t.oninput=type('text');t.onblur=leave;
  const save=el('button',{className:'plain',textContent:'저장하기',hidden:!write,onclick(){clearTimeout(tm);dirty[w]={...dirty[w],text:t.value};savePray(w,true)}});
+ const own=members.some(x=>x.id===m.id),askb=el('div',{className:'ask'},el('button',{className:'pri big',textContent:`${label(m)}님께 링크 보내기`,onclick:()=>ask(m,w)}),el('p',{className:'hint',textContent:'그분이 적어 보내면 여기에 저절로 들어와요. 글로 받으셨으면 아래에 넣어 주세요.'}));
  const msg=el('p',{className:'bub'}),cp=el('button',{className:'pri big',textContent:'카톡 문구 복사하기',onclick:()=>copy(pmessage(w))});
  const ct=el('textarea',{id:'pc_'+w,rows:4});ct.oninput=type('close');ct.onblur=leave;const cl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'권면 문구',ct);
  const ce=el('button',{className:'plain',textContent:'권면 문구 고치기',hidden:!write||!mgr,onclick(){cl.hidden=!cl.hidden;ce.textContent=cl.hidden?'권면 문구 고치기':'다 고쳤어요';if(!cl.hidden)ct.focus()}});
@@ -286,9 +292,9 @@ function card(w){
  const sl=el('label',{className:'f',style:'margin-top:12px',hidden:true},'이 날 기도할 분',sel);
  sel.onchange=()=>{const x=l.find(y=>y.id===sel.value);dirty[w]={...dirty[w],member:x.id,name:x.name,role:x.role};sel.blur();savePray(w,true);draw()};
  const ch=el('button',{className:'plain',textContent:'다른 분으로 바꾸기',hidden:!write||!mgr,onclick(){sl.hidden=!sl.hidden}});
- c.peek=()=>{show.hidden=!ptx(w).trim();msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
+ c.peek=()=>{show.hidden=!ptx(w).trim();askb.hidden=!own||!write||!!ptx(w).trim()||wed(w)<today();msg.textContent=pmessage(w);if(ws.includes(w))drawSum()};
  c.sync=()=>{if(t!==document.activeElement)t.value=ptx(w);if(ct!==document.activeElement)ct.value=pcl(w);c.peek()};
- return c.box=el('div',{className:'card pc'},el('div',{className:'tod'},el('strong',{className:'who',textContent:label(m)}),el('span',{},`${d[0]}월 ${d[1]}일 수요일 · `,el('span',{className:'when',style:'display:inline-block;margin:0',textContent:whenOf(w)}))),t,save,show,ch,sl);
+ return c.box=el('div',{className:'card pc'},el('div',{className:'tod'},el('strong',{className:'who',textContent:label(m)}),el('span',{},`${d[0]}월 ${d[1]}일 수요일 · `,el('span',{className:'when',style:'display:inline-block;margin:0',textContent:whenOf(w)}))),askb,t,save,show,ch,sl);
 }
 async function savePray(w,say){
  if(say){want[w]=1;toast('저장하고 있어요.')}if(busy[w]){busy[w]=2;return}const c=dirty[w];if(!db||!c){if(want[w]&&db){delete want[w];toast('저장했어요.')}return}
@@ -301,8 +307,9 @@ function drawMonth(){
  $('mbar').replaceChildren(...Array.from({length:12},(_,i)=>{const b=el('button',{textContent:i+1+'월',onclick(){month=i+1;drawMonth()}});b.setAttribute('aria-pressed',month===i+1);return b}));
  $('mlist').replaceChildren(...weeksIn(month).map(w=>el('div',{className:'wk'},el('h3',{textContent:range(w)}),el('div',{className:'days'},...dayRows(w)),el('button',{textContent:'이 주 말씀 보기',onclick(){view='week';go(w);scrollTo(0,0)}}))));
 }
-let memKey='';
+let memKey='',linkKey='';
 function drawMembers(){
+ const lk=JSON.stringify([members,PHONE,today(),prays]);if(lk!==linkKey&&pready){linkKey=lk;$('links').replaceChildren(...members.map((m,i)=>el('button',{onclick:()=>ask(m,nextOf(m))},el('b',{textContent:i+1}),el('strong',{textContent:label(m)}),el('i',{textContent:PHONE?'보내기':'복사하기'}))))}
  $('medit').textContent=medit?'다 고쳤어요':'회원 명단·순서 고치기';$('mwrap').hidden=!medit||!write;
  const key=JSON.stringify([members,medit&&write]);if(key===memKey||$('mems').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;memKey=key;
  $('mems').replaceChildren(...members.map((m,i)=>{
