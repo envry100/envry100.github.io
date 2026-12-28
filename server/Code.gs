@@ -8,7 +8,7 @@
  * - 모든 데이터는 이 스크립트가 연결된 구글 시트에 저장됩니다.
  */
 
-var APP_VERSION = '2026-12-28a'; // 서버 코드(Code.gs) 버전
+var APP_VERSION = '2026-12-28b'; // 서버 코드(Code.gs) 버전
 
 var SH = { SETTINGS: '설정', CLASSES: '반', STUDENTS: '학생', TASKS: '과제', RECORDS: '기록', SUNEUNG: '수능독해', COUPON: '쿠폰' };
 var HEADERS = {
@@ -218,6 +218,7 @@ function setSuneung(code, week, day, on) {
   ensureSuneungSheet_();
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  fresh_();
   var days;
   try {
     var sh = sheet_(SH.SUNEUNG);
@@ -235,6 +236,7 @@ function setSuneung(code, week, day, on) {
     else { sh.appendRow(row); sh.getRange(sh.getLastRow(), 1).setNumberFormat('@').setValue(week); }
     SpreadsheetApp.flush(); // 여러 요일을 빠르게 눌러도 앞의 기록이 덮이지 않게, 저장을 마친 뒤 잠금을 풀어요
   } finally {
+    fresh_();
     lock.releaseLock();
   }
   return { week: week, days: days };
@@ -251,6 +253,7 @@ function setCheck(code, taskId, done, memo, readDelta) {
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  fresh_();
   try {
     var sh = sheet_(SH.RECORDS);
     var values = sh.getDataRange().getValues();
@@ -281,6 +284,7 @@ function setCheck(code, taskId, done, memo, readDelta) {
     else sh.appendRow(row);
     SpreadsheetApp.flush();
   } finally {
+    fresh_();
     lock.releaseLock();
   }
   return getMyStats(code);
@@ -357,6 +361,7 @@ function setCoupon(pin, className, student, use, seenUsed) {
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  fresh_();
   try {
     var ss = SpreadsheetApp.getActive();
     var sh = ss.getSheetByName(SH.COUPON);
@@ -379,8 +384,10 @@ function setCoupon(pin, className, student, use, seenUsed) {
       }
     }
     SpreadsheetApp.flush();
+    fresh_();
     return couponOf_(className, student, points, per, rows_(SH.COUPON));
   } finally {
+    fresh_();
     lock.releaseLock();
   }
 }
@@ -492,7 +499,7 @@ function ensureSchema_() {
    ['쿠폰 사용 안내', COUPON_USE, '쿠폰으로 무엇을 할 수 있는지 (쿠폰 반 학생 화면에 보여요)'],
    ['공유 링크 주소', '', 'GitHub 다리 페이지 주소 (예: https://아이디.github.io/). 넣으면 학생 링크가 이 주소로 바뀌고 카톡에 썸네일이 떠요'],
    ['수능독해 반', '중등 2학년, 중등 3학년', '월~금 수능독해 버튼이 보이는 반 (쉼표로 구분, 반 탭의 반이름과 똑같이)']
-  ].forEach(function (r) { if (!have[r[0]]) set.appendRow(r); });
+  ].forEach(function (r) { if (!have[r[0]]) { set.appendRow(r); fresh_(); } });
 }
 
 /** 개인코드로 학생을 찾습니다. */
@@ -519,6 +526,7 @@ function ensureStudentCodes_() {
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  fresh_();
   try {
     sh.getRange(1, 1, 1, 5).setValues([HEADERS[SH.STUDENTS]]);
     values = sh.getDataRange().getValues();
@@ -538,6 +546,7 @@ function ensureStudentCodes_() {
       }
     }
   } finally {
+    fresh_();
     lock.releaseLock();
   }
 }
@@ -574,6 +583,7 @@ function ensureShortLinks_() {
     var short = shortUrl_(longUrl);
     if (!short) break; // 단축 서비스가 응답하지 않으면 다음에 다시 시도해요
     sh.getRange(i + 1, 5).setValue(short);
+    fresh_();
     made++;
   }
 }
@@ -705,15 +715,12 @@ function ensureSetup_() {
 
 /** 과제ID 칸이 비어 있는 줄에 ID를 자동으로 채웁니다. */
 function ensureTaskIds_() {
-  var sh = sheet_(SH.TASKS);
-  var values = sh.getDataRange().getValues();
-  var missing = [];
-  for (var i = 1; i < values.length; i++) {
-    if (!str_(values[i][0]) && (str_(values[i][1]) || str_(values[i][4]))) missing.push(i);
-  }
-  if (!missing.length) return;
+  var missing = rows_(SH.TASKS).some(function (r) { return !str_(r[0]) && (str_(r[1]) || str_(r[4])); });
+  if (!missing) return;
+  var sh = sheet_(SH.TASKS), values;
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  fresh_();
   try {
     values = sh.getDataRange().getValues();
     for (var j = 1; j < values.length; j++) {
@@ -722,6 +729,7 @@ function ensureTaskIds_() {
       }
     }
   } finally {
+    fresh_();
     lock.releaseLock();
   }
 }
@@ -729,17 +737,25 @@ function ensureTaskIds_() {
 /* ───────── 도우미 ───────── */
 
 function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+/**
+ * 시트 읽기가 가장 느려서, 한 번의 요청 안에서는 같은 탭을 한 번만 읽어요 (요청이 끝나면 사라져요).
+ * 시트에 무언가를 쓴 뒤에는 꼭 fresh_()를 불러서 다시 읽게 해요.
+ */
+var ROWS_ = {}, TZ_ = '';
+function fresh_() { ROWS_ = {}; }
 function rows_(name) {
+  if (ROWS_[name]) return ROWS_[name];
   var sh = sheet_(name);
   if (!sh) return [];
   var v = sh.getDataRange().getValues();
   v.shift();
-  return v;
+  return (ROWS_[name] = v);
 }
+function tz_() { return TZ_ || (TZ_ = SpreadsheetApp.getActive().getSpreadsheetTimeZone()); }
 function str_(v) { return v === null || v === undefined ? '' : String(v).trim(); }
 function fmtDate_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') {
-    return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+    return Utilities.formatDate(v, tz_(), 'yyyy-MM-dd');
   }
   var s = str_(v).replace(/[.\/]/g, '-').replace(/\s/g, '');
   var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -771,7 +787,7 @@ function defaultMonth_(classNames) {
 function normMonth_(m) {
   var s = str_(m);
   if (/^\d{4}-\d{2}$/.test(s)) return s;
-  return Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
+  return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM');
 }
 function normType_(v) {
   var s = str_(v);
